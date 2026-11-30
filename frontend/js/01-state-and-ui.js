@@ -268,6 +268,7 @@
 
         function setCoverImage(url) {
             currentCoverUrl = isValidCoverUrl(url) ? url.trim() : "";
+            syncSpectrumCoverColor();
             const img = document.getElementById('vinylCoverImg');
             const canvas = document.getElementById('ambientCanvas');
             if (currentCoverUrl) {

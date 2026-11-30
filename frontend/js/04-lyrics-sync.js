@@ -600,18 +600,6 @@
             }
         });
 
-        // 获取大号律动频谱条
-        let largeWaveBars = [];
-        function getLargeWaveBars() {
-            if (largeWaveBars.length === 0) {
-                const container = document.getElementById('largeWave');
-                if (container) {
-                    largeWaveBars = Array.from(container.getElementsByClassName('large-bar'));
-                }
-            }
-            return largeWaveBars;
-        }
-
         function applyLyricSourceForCurrentTrack(sourceId, isUserTriggered) {
             const trackKey = currentSongKey || (currentTrack && currentTrack.trackKey) || ((currentTrack ? currentTrack.title : '') + '\t' + (currentTrack ? currentTrack.artist : '')).toLowerCase().trim();
             const cached = ensureSongCacheEntry(trackKey);

@@ -77,6 +77,7 @@
 
         /* 全屏容器：网格式纵向布局 */
         .container {
+            --bottom-bar-top-padding: 4px;
             position: relative;
             z-index: 2;
             width: 100vw;

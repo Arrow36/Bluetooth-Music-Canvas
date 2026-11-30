@@ -65,11 +65,15 @@ public class MediaMonitorService extends NotificationListenerService {
     private int mFloatingX = 40;
     private int mFloatingY = 120;
 
-    // Album cover caching & dynamic vinyl disc (decoded lazily only when floating view is shown)
+    // Album cover shared by the floating disc and the spectrum palette.
     private Bitmap mCurrentCoverBitmap = null;
     private Bitmap mGeneratedVinylBitmap = null;
     private String mCurrentCoverUrl = "";
     private String mLoadedBitmapUrl = "";
+    private String mLoadingBitmapUrl = "";
+    private CoverAccent mLoadedCoverAccent;
+    private CoverAccent mEmbeddedCoverAccent;
+    private long mEmbeddedCoverRequest;
     private String mLastFetchedCoverKey = "";
 
     // Metadata caching
@@ -457,6 +461,10 @@ public class MediaMonitorService extends NotificationListenerService {
         mCurrentCoverBitmap = null;
         mGeneratedVinylBitmap = null;
         mLoadedBitmapUrl = "";
+        mLoadingBitmapUrl = "";
+        mLoadedCoverAccent = null;
+        mEmbeddedCoverAccent = null;
+        mEmbeddedCoverRequest++;
         updateFloatingViewContent();
         MainActivity act = MainActivity.getInstance();
         if (act != null) {
@@ -530,6 +538,10 @@ public class MediaMonitorService extends NotificationListenerService {
         mUserDismissed = false;
         mCurrentPosition = 0;
         mCurrentCoverUrl = "";
+        mLoadingBitmapUrl = "";
+        mLoadedCoverAccent = null;
+        mEmbeddedCoverAccent = null;
+        final long coverRequest = ++mEmbeddedCoverRequest;
         Log.i(TAG, "New song loaded (gen " + capturedGen + "): [" + mRealTitle + "] by [" + mRealArtist + "]");
 
         // Check local album artwork first
@@ -542,6 +554,7 @@ public class MediaMonitorService extends NotificationListenerService {
             mCurrentCoverBitmap = localArt;
             mLoadedBitmapUrl = "local:" + capturedGen;
             mGeneratedVinylBitmap = null;
+            loadEmbeddedCoverAccent(localArt, capturedGen, coverRequest);
             updateFloatingViewContent();
         } else {
             // 切歌或进入视频且无本地内嵌封面时，先重置为空白黑胶盘面，防止残留上一首歌或默认人像封面
@@ -571,6 +584,7 @@ public class MediaMonitorService extends NotificationListenerService {
         if (act != null) {
             act.dispatchMetadata(mRealTitle, mRealArtist, mRealAlbum, mDuration, mStreamLyric,
                     snapshot.playbackGeneration, snapshot.songCacheKey, false);
+            dispatchCoverAppearance(act);
         }
     }
 
@@ -581,7 +595,7 @@ public class MediaMonitorService extends NotificationListenerService {
             public void run() {
                 if (generation != mPlaybackGeneration) return;
                 mCurrentCoverUrl = coverUrl;
-                if (mIsFloatingShown) {
+                if (mIsFloatingShown || MainActivity.getInstance() != null) {
                     loadCoverBitmapAsync(coverUrl, generation);
                 }
             }
@@ -590,7 +604,12 @@ public class MediaMonitorService extends NotificationListenerService {
 
     private void loadCoverBitmapAsync(final String coverUrl, final long capturedGen) {
         if (coverUrl == null || coverUrl.isEmpty()) return;
-        if (coverUrl.equals(mLoadedBitmapUrl) && mCurrentCoverBitmap != null) return;
+        if (coverUrl.equals(mLoadedBitmapUrl) && mCurrentCoverBitmap != null) {
+            dispatchCoverAppearance(MainActivity.getInstance());
+            return;
+        }
+        if (coverUrl.equals(mLoadingBitmapUrl)) return;
+        mLoadingBitmapUrl = coverUrl;
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -600,18 +619,22 @@ public class MediaMonitorService extends NotificationListenerService {
                     conn = (HttpURLConnection) url.openConnection();
                     conn.setConnectTimeout(4000);
                     conn.setReadTimeout(4000);
-                    InputStream is = conn.getInputStream();
-                    final Bitmap bmp = BitmapFactory.decodeStream(is);
-                    is.close();
+                    final Bitmap bmp;
+                    try (InputStream is = conn.getInputStream()) {
+                        bmp = BitmapFactory.decodeStream(is);
+                    }
                     if (bmp != null) {
+                        final CoverAccent accent = CoverAccent.fromBitmap(bmp);
                         mHandler.post(new Runnable() {
                             @Override
                             public void run() {
-                                if (capturedGen == mPlaybackGeneration) {
+                                if (capturedGen == mPlaybackGeneration && coverUrl.equals(mCurrentCoverUrl)) {
                                     mCurrentCoverBitmap = bmp;
                                     mLoadedBitmapUrl = coverUrl;
+                                    mLoadedCoverAccent = accent;
                                     mGeneratedVinylBitmap = null;
                                     updateFloatingViewContent();
+                                    dispatchCoverAppearance(MainActivity.getInstance());
                                 } else {
                                     Log.d(TAG, "Discarded stale floating cover for gen " + capturedGen + " (current is " + mPlaybackGeneration + ")");
                                 }
@@ -624,9 +647,40 @@ public class MediaMonitorService extends NotificationListenerService {
                     if (conn != null) {
                         conn.disconnect();
                     }
+                    mHandler.post(() -> {
+                        if (capturedGen == mPlaybackGeneration && coverUrl.equals(mLoadingBitmapUrl)) {
+                            mLoadingBitmapUrl = "";
+                        }
+                    });
                 }
             }
         }).start();
+    }
+
+    private void loadEmbeddedCoverAccent(Bitmap artwork, long generation, long request) {
+        new Thread(() -> {
+            try {
+                CoverAccent accent = CoverAccent.fromBitmap(artwork);
+                mHandler.post(() -> {
+                    if (request != mEmbeddedCoverRequest || generation != mPlaybackGeneration) return;
+                    mEmbeddedCoverAccent = accent;
+                    MainActivity activity = MainActivity.getInstance();
+                    if (activity != null && accent != null) activity.dispatchCoverAppearance(generation, "", accent);
+                });
+            } catch (RuntimeException error) {
+                Log.w(TAG, "Unable to prepare embedded artwork", error);
+            }
+        }, "BTMusicCoverAccent").start();
+    }
+
+    private void dispatchCoverAppearance(MainActivity activity) {
+        if (activity == null) return;
+        if (mEmbeddedCoverAccent != null) {
+            activity.dispatchCoverAppearance(mPlaybackGeneration, "", mEmbeddedCoverAccent);
+        }
+        if (mLoadedCoverAccent != null && mLoadedBitmapUrl.equals(mCurrentCoverUrl)) {
+            activity.dispatchCoverAppearance(mPlaybackGeneration, mLoadedBitmapUrl, mLoadedCoverAccent);
+        }
     }
 
     public void syncToActivity(MainActivity activity) {
@@ -644,6 +698,7 @@ public class MediaMonitorService extends NotificationListenerService {
                     mPlaybackGeneration, SongIdentity.buildCacheKey(mRealTitle, mRealArtist, mRealAlbum), false);
             activity.dispatchPlaybackState(mIsPlaying, mCurrentPosition, 1.0f);
         }
+        dispatchCoverAppearance(activity);
         activity.dispatchBluetoothStatus(getBluetoothInfo(this));
     }
 

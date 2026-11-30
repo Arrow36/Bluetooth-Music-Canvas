@@ -75,7 +75,7 @@
 
         <!-- 中部主体区：左侧唱机与播控，右侧歌词流 -->
         <div class="main-body">
-            <!-- 左侧面板：黑胶唱机与控制底座 -->
+            <!-- 左侧面板：黑胶、曲目信息与浮层播控 -->
             <div class="left-panel">
                 <div class="turntable-container">
                     <div class="vinyl-record" id="vinylRecord">
@@ -120,32 +120,37 @@
                     </div>
                 </div>
 
-                <div class="player-deck">
-                    <div class="meta-container">
-                        <div class="song-title" id="songTitle">等待播放蓝牙音乐...</div>
-                        <div class="song-artist" id="songArtist">请在手机端播放任意音乐</div>
-                    </div>
+                <div class="meta-container">
+                    <div class="song-title" id="songTitle">等待播放蓝牙音乐...</div>
+                    <div class="song-artist" id="songArtist">请在手机端播放任意音乐</div>
+                </div>
 
-                    <div class="progress-box">
-                        <span id="timeCurrent" class="time-label">00:00</span>
-                        <div class="progress-bar-bg">
-                            <div class="progress-bar-fill" id="progressBar">
-                                <div class="progress-bar-thumb"></div>
+                <div class="player-controls-area">
+                    <div class="player-controls">
+                        <div class="progress-controls">
+                            <div class="song-album" id="songAlbum" hidden></div>
+                            <div class="progress-box">
+                                <span id="timeCurrent" class="time-label">00:00</span>
+                                <div class="progress-bar-bg">
+                                    <div class="progress-bar-fill" id="progressBar">
+                                        <div class="progress-bar-thumb"></div>
+                                    </div>
+                                </div>
+                                <span id="timeTotal" class="time-label">00:00</span>
                             </div>
                         </div>
-                        <span id="timeTotal" class="time-label">00:00</span>
-                    </div>
 
-                    <div class="controls-row">
-                        <button class="btn-ctrl" onclick="triggerPrev()" title="上一首">
-                            <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-                        </button>
-                        <button class="btn-ctrl btn-main" onclick="triggerPlayPause()" title="播放/暂停">
-                            <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                        </button>
-                        <button class="btn-ctrl" onclick="triggerNext()" title="下一首">
-                            <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
-                        </button>
+                        <div class="controls-row">
+                            <button class="btn-ctrl" onclick="triggerPrev()" title="上一首">
+                                <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                            </button>
+                            <button class="btn-ctrl btn-main" onclick="triggerPlayPause()" title="播放/暂停">
+                                <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </button>
+                            <button class="btn-ctrl" onclick="triggerNext()" title="下一首">
+                                <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -166,17 +171,7 @@
                     <div class="lyrics-stream" id="lyricsStream"></div>
                     <!-- 律动氛围：大号声波频谱动画 -->
                     <div class="large-visualizer" id="largeVisualizer">
-                        <div class="large-wave" id="largeWave">
-                            <div class="large-bar" id="lw0"></div>
-                            <div class="large-bar" id="lw1"></div>
-                            <div class="large-bar" id="lw2"></div>
-                            <div class="large-bar" id="lw3"></div>
-                            <div class="large-bar" id="lw4"></div>
-                            <div class="large-bar" id="lw5"></div>
-                            <div class="large-bar" id="lw6"></div>
-                            <div class="large-bar" id="lw7"></div>
-                            <div class="large-bar" id="lw8"></div>
-                        </div>
+                        <canvas class="large-wave" id="largeWave" width="200" height="120" role="img" aria-label="九频段音频频谱"></canvas>
                     </div>
                 </div>
             </div>

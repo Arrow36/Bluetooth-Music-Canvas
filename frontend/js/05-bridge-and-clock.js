@@ -126,6 +126,20 @@
             }
         };
 
+        function renderTrackCredits(title, artist, album, isVideo) {
+            document.getElementById('songArtist').textContent = artist !== '未知歌手' && !artist.toLowerCase().includes('bluetooth')
+                ? artist.replace(/\s*\/\s*/g, ' / ')
+                : (isVideo ? '蓝牙音频播放' : '未知歌手');
+
+            const albumName = album.trim();
+            const normalizedTitle = title.toLowerCase();
+            const normalizedAlbum = albumName.toLowerCase();
+            const showAlbum = !!albumName && !normalizedTitle.includes(normalizedAlbum) && !normalizedAlbum.includes(normalizedTitle);
+            const albumEl = document.getElementById('songAlbum');
+            albumEl.textContent = showAlbum ? albumName : '';
+            albumEl.hidden = !showAlbum;
+        }
+
         window.onMetadataChanged = function(data) {
             if (!data || !data.title) return;
             console.log("[JS] onMetadataChanged: title=" + data.title + " isVideo=" + data.isVideo);
@@ -148,16 +162,9 @@
                         showStreamLyric(streamLyric);
                     }
                 }
-                if (album && (!currentTrack.album || currentTrack.album === '')) {
+                if (album && !currentTrack.album) {
                     currentTrack.album = album;
-                    let artistAlbumText = (artist && artist !== "未知歌手" && !artist.toLowerCase().includes("bluetooth"))
-                        ? artist.replace(/\s*\/\s*/g, ' / ')
-                        : (isVideo ? "蓝牙音频播放" : "未知歌手");
-                    if (!title.toLowerCase().includes(album.toLowerCase()) && !album.toLowerCase().includes(title.toLowerCase())) {
-                        artistAlbumText = `${artistAlbumText} · ${album}`;
-                    }
-                    const songArtistEl = document.getElementById('songArtist');
-                    if (songArtistEl) songArtistEl.textContent = artistAlbumText;
+                    renderTrackCredits(title, artist, album, isVideo);
                 }
                 if (data.duration && data.duration > 0) {
                     currentTrack.duration = data.duration;
@@ -170,8 +177,12 @@
             }
 
             const isNewSong = (currentTrack.title !== title || currentTrack.artist !== artist);
+            const generationChanged = typeof data.generation === 'number' && data.generation !== currentPlaybackGeneration;
+            if (isNewSong || generationChanged) resetSpectrumCoverColor();
             if (isNewSong) {
                 lastSourceRequestId = {};
+                resetSpectrumAnalysis();
+                resetLargeSpectrum();
             }
             currentPlaybackGeneration = (typeof data.generation === 'number') ? data.generation : (currentPlaybackGeneration + 1);
             currentSongKey = data.trackKey || (songCache[(title + " - " + artist).toLowerCase().trim()] ? (title + " - " + artist).toLowerCase().trim() : (title + "\t" + artist + (album ? "\t" + album : "")).toLowerCase().trim());
@@ -179,14 +190,7 @@
             window.currentTrack = currentTrack;
 
             document.getElementById('songTitle').textContent = formatSongTitle(title);
-            let artistAlbumText = (artist && artist !== "未知歌手" && !artist.toLowerCase().includes("bluetooth"))
-                ? artist.replace(/\s*\/\s*/g, ' / ')
-                : (isVideo ? "蓝牙音频播放" : "未知歌手");
-
-            if (album && !title.toLowerCase().includes(album.toLowerCase()) && !album.toLowerCase().includes(title.toLowerCase())) {
-                artistAlbumText = `${artistAlbumText} · ${album}`;
-            }
-            document.getElementById('songArtist').textContent = artistAlbumText;
+            renderTrackCredits(title, artist, album, isVideo);
             document.getElementById('timeTotal').textContent = formatTime(data.duration);
 
             const trackKey = currentSongKey;
@@ -365,9 +369,10 @@
                 return;
             }
 
+            const now = performance.now();
             let currentPos = lastPositionMs;
             if (isPlaying) {
-                const delta = (performance.now() - lastSyncTime) * playbackSpeed;
+                const delta = (now - lastSyncTime) * playbackSpeed;
                 currentPos += delta;
             }
             if (currentPos < 0) currentPos = 0;
@@ -450,26 +455,16 @@
                 }
             }
 
-            // 动态音乐律动波形超时归零（仅在尚未归零时执行一次 DOM 写入）
-            if (!eqBarsAtBaseline) {
-                const shouldReset = !isPlaying || (performance.now() - lastFftTime > 250);
-                if (shouldReset) {
-                    const bars = getEqualizerBars();
-                    if (bars.length >= 5) {
-                        for (let i = 0; i < 5; i++) {
-                            bars[i].style.height = '8%';
-                        }
-                        eqBarsAtBaseline = true;
-                    }
-                }
-            }
-
+            tickSpectrum(now);
             timelineRafId = requestAnimationFrame(updateTimeline);
         }
         timelineRafId = requestAnimationFrame(updateTimeline);
 
         document.addEventListener('visibilitychange', function() {
-            if (!document.hidden && !timelineRafId) {
+            if (document.hidden) {
+                resetSpectrumAnalysis();
+                resetLargeSpectrum();
+            } else if (!timelineRafId) {
                 timelineRafId = requestAnimationFrame(updateTimeline);
             }
         });
@@ -502,11 +497,8 @@
                     lastRenderedTonearmAngle = -16;
                     tonearm.style.transform = 'rotate(-16deg)';
                 }
-                const bars = getEqualizerBars();
-                for (let i = 0; i < bars.length; i++) {
-                    bars[i].style.height = '8%';
-                }
-                eqBarsAtBaseline = true;
+                resetSpectrumAnalysis();
+                updateMiniSpectrum(SILENT_SPECTRUM);
             }
         }
 

@@ -85,6 +85,7 @@
 
         /* 全屏容器：网格式纵向布局 */
         .container {
+            --bottom-bar-top-padding: 4px;
             position: relative;
             z-index: 2;
             width: 100vw;
@@ -370,23 +371,31 @@
             overflow: hidden;
         }
 
-        /* 左侧面板：黑胶唱机与播控一体化高阶设计 */
+        /* 左栏以黑胶唱机和曲目信息为中心 */
         .left-panel {
+            --player-content-offset: clamp(34px, 12vh, 120px);
+            --record-title-gap: 32px;
             width: 44%;
             height: 100%;
             display: flex;
             flex-direction: column;
-            justify-content: center;
             align-items: center;
             padding-right: 36px;
             border-right: 1px solid rgba(255, 255, 255, 0.07);
-            gap: 20px;
+        }
+
+        /* 上下留白等量伸展，下方多出的高度把黑胶与曲目信息推到中间偏上。 */
+        .left-panel::before {
+            content: '';
+            flex: 1 1 0;
         }
 
         .turntable-container {
             position: relative;
             width: 280px;
             height: 280px;
+            /* 唱臂伸出唱片上沿，计入视觉居中的高度。 */
+            margin-top: 34px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -520,38 +529,24 @@
             display: block;
         }
 
-        /* 紧凑而富有质感的控制底座 */
-        .player-deck {
-            width: 100%;
-            max-width: 390px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background: rgba(255, 255, 255, 0.035);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 24px;
-            padding: 16px 20px 15px 20px;
-            box-sizing: border-box;
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-        }
-
         .meta-container {
+            flex: none;
             width: 100%;
+            max-width: 440px;
+            margin-top: var(--record-title-gap);
+            padding: 0 20px;
             text-align: center;
-            margin-bottom: 10px;
         }
 
         .song-title {
-            font-size: 22px;
+            font-size: 28px;
             font-weight: 700;
             color: #ffffff;
             letter-spacing: 0.3px;
             text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
-            line-height: 1.34;
+            line-height: 1.27;
             display: -webkit-box;
-            -webkit-line-clamp: 4;
+            -webkit-line-clamp: 3;
             -webkit-box-orient: vertical;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -563,17 +558,50 @@
         }
 
         .song-artist {
-            font-size: 15.5px;
+            font-size: 19px;
             font-weight: 500;
             color: rgba(255, 255, 255, 0.75);
             margin-top: 6px;
-            line-height: 1.38;
+            line-height: 1.34;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
             text-overflow: ellipsis;
             word-break: break-word;
+        }
+
+        .song-album {
+            margin-bottom: 4px;
+            font-size: 13px;
+            line-height: 1.35;
+            color: rgba(255, 255, 255, 0.55);
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .player-controls-area {
+            position: relative;
+            flex: 1 1 var(--player-content-offset);
+            width: 100%;
+            min-height: 0;
+        }
+
+        .player-controls {
+            position: absolute;
+            top: 0;
+            left: 16px;
+            right: 16px;
+            bottom: calc(var(--bottom-bar-top-padding) / -2);
+            z-index: 2;
+            max-width: 360px;
+            height: max-content;
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
         }
 
         .progress-box {
@@ -583,7 +611,6 @@
             gap: 10px;
             font-size: 12px;
             color: rgba(255, 255, 255, 0.5);
-            margin-bottom: 12px;
         }
 
         .time-label {
@@ -881,18 +908,24 @@
 
         .wave-bar {
             width: 5px;
-            background: linear-gradient(to top, #ff416c, #ff4b2b);
+            background-image: var(--spectrum-gradient, linear-gradient(90deg, #ff806e, #d58aff, #78b7ff));
+            background-size: 53px 100%;
             border-radius: 2.5px;
             height: 8%;
             min-height: 5px;
             transition: height 80ms ease-out;
         }
 
+        .wave-bar:nth-child(2) { background-position-x: -12px; }
+        .wave-bar:nth-child(3) { background-position-x: -24px; }
+        .wave-bar:nth-child(4) { background-position-x: -36px; }
+        .wave-bar:nth-child(5) { background-position-x: -48px; }
+
         /* 律动氛围：大号发烧级全屏声波频谱动画 */
         .large-visualizer {
-            position: absolute;
-            top: 50%;
-            left: 50%;
+            position: fixed;
+            top: var(--spectrum-center-y, 50%);
+            left: var(--spectrum-center-x, 50%);
             transform: translate(-50%, -50%);
             display: none;
             flex-direction: column;
@@ -904,30 +937,11 @@
         }
 
         .large-wave {
-            display: flex;
-            align-items: flex-end;
-            gap: 12px;
+            display: block;
+            width: 200px;
             height: 120px;
         }
 
-        .large-bar {
-            width: 10px;
-            background: linear-gradient(to top, #ff416c, #ff4b2b, #f5a623);
-            border-radius: 5px;
-            height: 8%;
-            min-height: 10px;
-            box-shadow: 0 0 18px rgba(255, 75, 43, 0.45);
-            transition: height 80ms ease-out;
-        }
-
-        .large-wave-title {
-            font-size: 20px;
-            font-weight: 600;
-            color: rgba(255, 255, 255, 0.85);
-            letter-spacing: 2.5px;
-            text-align: center;
-            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
-        }
 
         /* 底部全宽栏：左下角音频硬件规格，右下角歌词源切换 */
         .bottom-bar {
@@ -939,7 +953,7 @@
             position: relative;
             z-index: 50;
             flex-shrink: 0;
-            padding-top: 4px;
+            padding-top: var(--bottom-bar-top-padding);
         }
 
         /* 全屏左下角：发烧级音频参数卡片（与四个角落及音量组件统一 36px 规格） */
@@ -1297,9 +1311,9 @@
             margin-left: 2px;
         }
 
-        /* 无操作后自动优雅渐隐四个角落的控件与二级菜单 */
-        .top-bar, .bottom-bar {
-            transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+        /* 浮层播控与四角控件同步渐隐。 */
+        .top-bar, .bottom-bar, .player-controls {
+            transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
             opacity: 1;
         }
 
@@ -1309,10 +1323,15 @@
             transform: translateY(-8px);
         }
 
-        body.idle .bottom-bar {
+        body.idle .bottom-bar, body.idle .player-controls {
             opacity: 0;
             pointer-events: none;
             transform: translateY(8px);
+        }
+
+        body.idle .player-controls {
+            visibility: hidden;
+            transition-delay: 0s, 0s, 0.8s;
         }
 
         body.idle .lyric-source-menu,
@@ -1580,33 +1599,30 @@
                 gap: 14px;
             }
             .left-panel {
+                --player-content-offset: clamp(30px, 10vh, 68px);
+                --record-title-gap: 14px;
                 flex: 0 0 38%;
                 max-width: 336px;
-                gap: 4px;
             }
             .turntable-container {
                 transform: scale(0.76);
                 transform-origin: center center;
-                margin: -28px 0 -24px 0;
-            }
-            .player-deck {
-                max-width: 330px;
-                padding: 10px 15px 10px 15px;
-                border-radius: 18px;
+                margin: -18px 0 -42px;
             }
             .meta-container {
-                margin-bottom: 6px;
+                max-width: 330px;
+                padding: 0 15px;
             }
             .song-title {
-                font-size: 17px;
+                font-size: 21px;
                 -webkit-line-clamp: 2;
             }
             .song-artist {
-                font-size: 12.5px;
+                font-size: 16.5px;
                 margin-top: 3px;
             }
-            .progress-box {
-                margin-bottom: 8px;
+            .song-album {
+                font-size: 11px;
             }
             .btn-ctrl {
                 width: 38px;
@@ -1654,11 +1670,28 @@
             }
         }
 
-        /* 2. 超小高度屏幕 (如 800x480 4.3寸/5寸桌面音箱) */
-        @media (max-height: 440px) {
+        /* 2. 小型屏幕 (如 800x480 4.3寸/5寸桌面音箱) */
+        @media (max-height: 510px) {
             .turntable-container {
-                transform: scale(0.62);
-                margin: -42px 0 -38px 0;
+                transform: scale(0.63);
+                margin: -39px 0 -61px;
+            }
+        }
+
+        @media (max-height: 440px) {
+            .left-panel {
+                --player-content-offset: 36px;
+            }
+            .turntable-container {
+                transform: scale(0.46);
+                margin: -70px 0 -81px;
+            }
+            .song-artist {
+                -webkit-line-clamp: 1;
+            }
+            .btn-main {
+                width: 40px;
+                height: 40px;
             }
             .lyric-line {
                 height: var(--lyric-line-height, 36px);
@@ -1681,17 +1714,20 @@
             .turntable-container {
                 transform: scale(1.22);
                 transform-origin: center center;
-                margin: 26px 0 32px 0;
+                margin: 70px 0 20px;
             }
-            .player-deck {
+            .meta-container {
                 max-width: 480px;
-                padding: 22px 26px 20px 26px;
+                padding: 0 26px;
             }
             .song-title {
-                font-size: 27px;
+                font-size: 31px;
             }
             .song-artist {
-                font-size: 18px;
+                font-size: 22px;
+            }
+            .song-album {
+                font-size: 15px;
             }
             .lyric-line {
                 height: var(--lyric-line-height, 64px);
@@ -1703,22 +1739,71 @@
             }
         }
 
-        /* 4. 竖屏副屏 / 方形屏自动切换上下堆叠布局 */
+        /* 矮屏上的播控用单排浮层。 */
+        @media (max-height: 790px) {
+            .player-controls {
+                left: 8px;
+                right: 8px;
+                flex-direction: row;
+                align-items: center;
+                gap: 10px;
+            }
+            .progress-controls {
+                flex: 1;
+                min-width: 0;
+            }
+            .progress-box {
+                gap: 4px;
+            }
+            .time-label {
+                min-width: 30px;
+            }
+            .controls-row {
+                width: auto;
+                flex: none;
+                gap: 6px;
+            }
+        }
+
+        @media (min-width: 981px) and (min-height: 561px) and (max-height: 720px) {
+            .left-panel {
+                --player-content-offset: 10.5vh;
+            }
+            .turntable-container {
+                transform: scale(0.76);
+                margin: -22px 0 -28px;
+            }
+        }
+
+        @media (min-width: 981px) and (min-height: 561px) and (max-height: 700px) {
+            .song-title {
+                font-size: 25px;
+                -webkit-line-clamp: 2;
+            }
+        }
+
+        /* 竖屏副屏 / 方形屏自动切换上下堆叠布局 */
         @media (max-aspect-ratio: 6/5) {
+            .large-visualizer {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+            }
             .main-body {
                 flex-direction: column;
                 justify-content: center;
-                gap: 12px;
+                gap: 0;
             }
             .left-panel {
+                --player-content-offset: clamp(42px, 12vh, 120px);
+                --record-title-gap: 14px;
                 flex: 0 0 auto;
                 width: 100%;
                 max-width: 420px;
-                gap: 8px;
             }
             .turntable-container {
                 transform: scale(0.78);
-                margin: -24px 0 -20px 0;
+                margin: 2px 0 -20px;
             }
             .right-panel {
                 width: 100%;
@@ -1802,7 +1887,7 @@
 
         <!-- 中部主体区：左侧唱机与播控，右侧歌词流 -->
         <div class="main-body">
-            <!-- 左侧面板：黑胶唱机与控制底座 -->
+            <!-- 左侧面板：黑胶、曲目信息与浮层播控 -->
             <div class="left-panel">
                 <div class="turntable-container">
                     <div class="vinyl-record" id="vinylRecord">
@@ -1847,32 +1932,37 @@
                     </div>
                 </div>
 
-                <div class="player-deck">
-                    <div class="meta-container">
-                        <div class="song-title" id="songTitle">等待播放蓝牙音乐...</div>
-                        <div class="song-artist" id="songArtist">请在手机端播放任意音乐</div>
-                    </div>
+                <div class="meta-container">
+                    <div class="song-title" id="songTitle">等待播放蓝牙音乐...</div>
+                    <div class="song-artist" id="songArtist">请在手机端播放任意音乐</div>
+                </div>
 
-                    <div class="progress-box">
-                        <span id="timeCurrent" class="time-label">00:00</span>
-                        <div class="progress-bar-bg">
-                            <div class="progress-bar-fill" id="progressBar">
-                                <div class="progress-bar-thumb"></div>
+                <div class="player-controls-area">
+                    <div class="player-controls">
+                        <div class="progress-controls">
+                            <div class="song-album" id="songAlbum" hidden></div>
+                            <div class="progress-box">
+                                <span id="timeCurrent" class="time-label">00:00</span>
+                                <div class="progress-bar-bg">
+                                    <div class="progress-bar-fill" id="progressBar">
+                                        <div class="progress-bar-thumb"></div>
+                                    </div>
+                                </div>
+                                <span id="timeTotal" class="time-label">00:00</span>
                             </div>
                         </div>
-                        <span id="timeTotal" class="time-label">00:00</span>
-                    </div>
 
-                    <div class="controls-row">
-                        <button class="btn-ctrl" onclick="triggerPrev()" title="上一首">
-                            <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-                        </button>
-                        <button class="btn-ctrl btn-main" onclick="triggerPlayPause()" title="播放/暂停">
-                            <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                        </button>
-                        <button class="btn-ctrl" onclick="triggerNext()" title="下一首">
-                            <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
-                        </button>
+                        <div class="controls-row">
+                            <button class="btn-ctrl" onclick="triggerPrev()" title="上一首">
+                                <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                            </button>
+                            <button class="btn-ctrl btn-main" onclick="triggerPlayPause()" title="播放/暂停">
+                                <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </button>
+                            <button class="btn-ctrl" onclick="triggerNext()" title="下一首">
+                                <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1893,17 +1983,7 @@
                     <div class="lyrics-stream" id="lyricsStream"></div>
                     <!-- 律动氛围：大号声波频谱动画 -->
                     <div class="large-visualizer" id="largeVisualizer">
-                        <div class="large-wave" id="largeWave">
-                            <div class="large-bar" id="lw0"></div>
-                            <div class="large-bar" id="lw1"></div>
-                            <div class="large-bar" id="lw2"></div>
-                            <div class="large-bar" id="lw3"></div>
-                            <div class="large-bar" id="lw4"></div>
-                            <div class="large-bar" id="lw5"></div>
-                            <div class="large-bar" id="lw6"></div>
-                            <div class="large-bar" id="lw7"></div>
-                            <div class="large-bar" id="lw8"></div>
-                        </div>
+                        <canvas class="large-wave" id="largeWave" width="200" height="120" role="img" aria-label="九频段音频频谱"></canvas>
                     </div>
                 </div>
             </div>
@@ -2280,6 +2360,7 @@
 
         function setCoverImage(url) {
             currentCoverUrl = isValidCoverUrl(url) ? url.trim() : "";
+            syncSpectrumCoverColor();
             const img = document.getElementById('vinylCoverImg');
             const canvas = document.getElementById('ambientCanvas');
             if (currentCoverUrl) {
@@ -2959,12 +3040,1198 @@
             return t;
         }
 
+/*
+ * apple-like-waves spectrum analyzer and canvas renderer.
+ * Source: https://github.com/kmgcc/apple-like-waves/tree/a9599c679a7e29429a1fcc556285d9e80b4f77a1/web/packages
+ * Local change: SpectrumAnalyzer accepts a 1024- or 2048-point windowSize and shares it
+ * between the ring buffer, Hann/FFT window, and frequency-bin spacing; default 2048.
+ * Transpiled to ES5 with TypeScript 5.7.3 and bundled as an IIFE with esbuild 0.27.3.
+
+MIT License
+
+Copyright (c) 2026 apple-like-waves contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+*/
+var Alwave = (function() {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = function(target, all) {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = function(to, from, except, desc) {
+    if (from && typeof from === "object" || typeof from === "function")
+      for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
+        key = keys[i];
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: function(k) {
+            return from[k];
+          }.bind(null, key), enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+      }
+    return to;
+  };
+  var __toCommonJS = function(mod) {
+    return __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+  };
+
+  // alwave-full/entry.js
+  var entry_exports = {};
+  __export(entry_exports, {
+    AlwaveCanvasRenderer: function() {
+      return AlwaveCanvasRenderer;
+    },
+    createSpectrumAnalyzer: function() {
+      return createSpectrumAnalyzer;
+    }
+  });
+
+  // alwave-full/core/src/band-layout.js
+  var BandLayout = (
+    /** @class */
+    (function() {
+      function BandLayout2(edges, parent, binWidth) {
+        if (binWidth === void 0) {
+          binWidth = 0;
+        }
+        this.edges = edges;
+        this.parent = parent !== null && parent !== void 0 ? parent : Array.from({ length: Math.max(0, edges.length - 1) }, function(_, i) {
+          return i;
+        });
+        this.binWidth = binWidth;
+      }
+      Object.defineProperty(BandLayout2.prototype, "count", {
+        get: function() {
+          return Math.max(0, this.edges.length - 1);
+        },
+        enumerable: false,
+        configurable: true
+      });
+      Object.defineProperty(BandLayout2.prototype, "centres", {
+        get: function() {
+          var res = new Array(this.count);
+          for (var i = 0; i < this.count; i++) {
+            res[i] = Math.sqrt(this.edges[i] * this.edges[i + 1]);
+          }
+          return res;
+        },
+        enumerable: false,
+        configurable: true
+      });
+      Object.defineProperty(BandLayout2.prototype, "widths", {
+        get: function() {
+          var res = new Array(this.count);
+          for (var i = 0; i < this.count; i++) {
+            res[i] = this.edges[i + 1] - this.edges[i];
+          }
+          return res;
+        },
+        enumerable: false,
+        configurable: true
+      });
+      Object.defineProperty(BandLayout2.prototype, "octaves", {
+        get: function() {
+          var res = new Array(this.count);
+          for (var i = 0; i < this.count; i++) {
+            res[i] = Math.log2(this.edges[i + 1] / this.edges[i]);
+          }
+          return res;
+        },
+        enumerable: false,
+        configurable: true
+      });
+      Object.defineProperty(BandLayout2.prototype, "densityScale", {
+        get: function() {
+          var res = new Array(this.count);
+          var defaultBase = BandLayout2.defaultBaseEdges;
+          for (var i = 0; i < this.count; i++) {
+            var p = Math.min(Math.max(this.parent[i], 0), 5);
+            if (this.binWidth <= 0) {
+              var pw = defaultBase[p + 1] - defaultBase[p];
+              res[i] = pw / this.widths[i];
+            } else {
+              var selfBins = this.binCount(this.edges[i], this.edges[i + 1]);
+              var parentLo = p === 0 ? this.edges[0] : defaultBase[p];
+              var parentBins = this.binCount(parentLo, defaultBase[p + 1]);
+              res[i] = parentBins / selfBins;
+            }
+          }
+          return res;
+        },
+        enumerable: false,
+        configurable: true
+      });
+      BandLayout2.prototype.binCount = function(lo, hi) {
+        if (this.binWidth <= 0)
+          return 1;
+        var first = Math.ceil(lo / this.binWidth);
+        var last = Math.ceil(hi / this.binWidth);
+        return Math.max(1, last - first);
+      };
+      BandLayout2.smoothCal = function(v, f, baseEdges) {
+        var _a;
+        if (baseEdges === void 0) {
+          baseEdges = BandLayout2.defaultBaseEdges;
+        }
+        if (v.length < 6)
+          return (_a = v[0]) !== null && _a !== void 0 ? _a : 0;
+        var anchors = new Array(6);
+        for (var i = 0; i < 6; i++) {
+          anchors[i] = Math.log2(Math.sqrt(baseEdges[i] * baseEdges[i + 1]));
+        }
+        var x = Math.log2(Math.max(f, 1e-9));
+        if (x <= anchors[0])
+          return v[0];
+        if (x >= anchors[5])
+          return v[5];
+        for (var i = 0; i < 5; i++) {
+          if (x < anchors[i + 1]) {
+            var t = (x - anchors[i]) / (anchors[i + 1] - anchors[i]);
+            var s = t * t * (3 - 2 * t);
+            return v[i] + (v[i + 1] - v[i]) * s;
+          }
+        }
+        return v[5];
+      };
+      BandLayout2.make = function(n, binWidth, baseEdges, lowEdge) {
+        var _a;
+        if (baseEdges === void 0) {
+          baseEdges = BandLayout2.defaultBaseEdges;
+        }
+        if (lowEdge === void 0) {
+          lowEdge = 40;
+        }
+        var base = Array.from(baseEdges);
+        if (n <= 6) {
+          return new BandLayout2(base, Array.from({ length: Math.max(0, base.length - 1) }, function(_, i) {
+            return i;
+          }), binWidth);
+        }
+        var lo0 = Math.min(Math.max(lowEdge, 20), base[1] * 0.9);
+        var lows = Array.from({ length: 6 }, function(_, i) {
+          return i === 0 ? lo0 : base[i];
+        });
+        var firstBin = function(p2) {
+          return Math.ceil(lows[p2] / binWidth - 1e-9);
+        };
+        var lastBin = function(p2) {
+          return Math.ceil(base[p2 + 1] / binWidth - 1e-9);
+        };
+        var avail = Array.from({ length: 6 }, function(_, p2) {
+          return Math.max(1, lastBin(p2) - firstBin(p2));
+        });
+        var oct = Array.from({ length: 6 }, function(_, p2) {
+          return Math.log2(base[p2 + 1] / lows[p2]);
+        });
+        var totalOct = oct.reduce(function(a, b2) {
+          return a + b2;
+        }, 0);
+        var ideal = oct.map(function(o) {
+          return n * o / totalOct;
+        });
+        var alloc = Array.from({ length: 6 }, function(_, p2) {
+          return Math.min(Math.max(1, Math.floor(ideal[p2])), avail[p2]);
+        });
+        var carry = Array.from({ length: 6 }, function(_, p2) {
+          return ideal[p2] - Math.floor(ideal[p2]);
+        });
+        var delta = n - alloc.reduce(function(a, b2) {
+          return a + b2;
+        }, 0);
+        while (delta > 0) {
+          var bestCandidate = -1;
+          var maxCarry = -Infinity;
+          for (var p = 0; p < 6; p++) {
+            if (alloc[p] < avail[p] && carry[p] > maxCarry) {
+              maxCarry = carry[p];
+              bestCandidate = p;
+            }
+          }
+          if (bestCandidate === -1)
+            break;
+          alloc[bestCandidate] += 1;
+          carry[bestCandidate] -= 1;
+          delta -= 1;
+        }
+        while (delta < 0) {
+          var bestCandidate = -1;
+          var minCarry = Infinity;
+          for (var p = 0; p < 6; p++) {
+            if (alloc[p] > 1 && carry[p] < minCarry) {
+              minCarry = carry[p];
+              bestCandidate = p;
+            }
+          }
+          if (bestCandidate === -1)
+            break;
+          alloc[bestCandidate] -= 1;
+          carry[bestCandidate] += 1;
+          delta += 1;
+        }
+        while (delta > 0) {
+          var bestCandidate = -1;
+          var minRatio = Infinity;
+          for (var p = 0; p < 6; p++) {
+            var ratio = oct[p] / alloc[p];
+            if (ratio < minRatio) {
+              minRatio = ratio;
+              bestCandidate = p;
+            }
+          }
+          if (bestCandidate === -1)
+            break;
+          alloc[bestCandidate] += 1;
+          delta -= 1;
+        }
+        var edges = [];
+        var parent = [];
+        for (var p = 0; p < 6; p++) {
+          var lo = lows[p];
+          var hi = base[p + 1];
+          var b0 = firstBin(p);
+          var b1 = lastBin(p);
+          var m = Math.max(1, Math.min(alloc[p], Math.max(1, b1 - b0)));
+          var bounds = [b0];
+          for (var j = 1; j < m; j++) {
+            var hz = lo * Math.pow(hi / lo, j / m);
+            var b = Math.ceil(hz / binWidth - 1e-9);
+            var lastBound = (_a = bounds[bounds.length - 1]) !== null && _a !== void 0 ? _a : b0;
+            b = Math.max(b, lastBound + 1);
+            b = Math.min(b, b1 - (m - j));
+            bounds.push(b);
+          }
+          bounds.push(b1);
+          for (var j = 0; j < m; j++) {
+            var e = j === 0 ? lo : bounds[j] * binWidth;
+            edges.push(Math.min(Math.max(e, lo), hi));
+            parent.push(p);
+          }
+        }
+        edges.push(base[6]);
+        return new BandLayout2(edges, parent, binWidth);
+      };
+      BandLayout2.prototype.isWholeParentBand = function(index, baseEdges) {
+        if (baseEdges === void 0) {
+          baseEdges = BandLayout2.defaultBaseEdges;
+        }
+        if (index >= this.parent.length)
+          return false;
+        var p = Math.min(Math.max(this.parent[index], 0), 5);
+        return Math.abs(this.edges[index] - baseEdges[p]) < 0.01 && Math.abs(this.edges[index + 1] - baseEdges[p + 1]) < 0.01;
+      };
+      BandLayout2.defaultBaseEdges = [
+        20,
+        81,
+        170,
+        527,
+        1500,
+        4500,
+        1e4
+      ];
+      return BandLayout2;
+    })()
+  );
+
+  // alwave-full/core/src/fft.js
+  var RealFFT = (
+    /** @class */
+    (function() {
+      function RealFFT2(fftSize) {
+        if (fftSize === void 0) {
+          fftSize = 2048;
+        }
+        if (fftSize < 2 || (fftSize & fftSize - 1) !== 0) {
+          throw new Error("fftSize must be a power of 2 >= 2, got ".concat(fftSize));
+        }
+        this.fftSize = fftSize;
+        this.halfSize = fftSize / 2;
+        this.magScale = Math.fround(1 / this.halfSize);
+        this.window = new Float32Array(fftSize);
+        for (var i = 0; i < fftSize; i++) {
+          this.window[i] = Math.fround(0.5 - 0.5 * Math.cos(2 * Math.PI * i / fftSize));
+        }
+        var bits = Math.round(Math.log2(fftSize));
+        this.bitRev = new Int32Array(fftSize);
+        for (var i = 0; i < fftSize; i++) {
+          var rev = 0;
+          for (var b = 0; b < bits; b++) {
+            rev = rev << 1 | i >> b & 1;
+          }
+          this.bitRev[i] = rev;
+        }
+        this.cosTable = new Float32Array(fftSize);
+        this.sinTable = new Float32Array(fftSize);
+        for (var i = 0; i < fftSize; i++) {
+          var angle = -2 * Math.PI * i / fftSize;
+          this.cosTable[i] = Math.fround(Math.cos(angle));
+          this.sinTable[i] = Math.fround(Math.sin(angle));
+        }
+        this.real = new Float32Array(fftSize);
+        this.imag = new Float32Array(fftSize);
+        this.mags = new Float32Array(this.halfSize);
+      }
+      RealFFT2.prototype.computeMagnitudes = function(samples) {
+        if (samples.length < this.fftSize) {
+          return new Float32Array(0);
+        }
+        var n = this.fftSize;
+        var real = this.real;
+        var imag = this.imag;
+        var win = this.window;
+        var bitRev = this.bitRev;
+        var cosTable = this.cosTable;
+        var sinTable = this.sinTable;
+        for (var i = 0; i < n; i++) {
+          var j = bitRev[i];
+          real[j] = Math.fround(samples[i] * win[i]);
+          imag[j] = 0;
+        }
+        for (var m = 2; m <= n; m <<= 1) {
+          var m2 = m >> 1;
+          var step = n / m;
+          for (var j = 0; j < m2; j++) {
+            var k = j * step;
+            var wr = cosTable[k];
+            var wi = sinTable[k];
+            for (var i = j; i < n; i += m) {
+              var idx2 = i + m2;
+              var tr = Math.fround(Math.fround(wr * real[idx2]) - Math.fround(wi * imag[idx2]));
+              var ti = Math.fround(Math.fround(wr * imag[idx2]) + Math.fround(wi * real[idx2]));
+              real[idx2] = Math.fround(real[i] - tr);
+              imag[idx2] = Math.fround(imag[i] - ti);
+              real[i] = Math.fround(real[i] + tr);
+              imag[i] = Math.fround(imag[i] + ti);
+            }
+          }
+        }
+        var half = this.halfSize;
+        var scale = this.magScale;
+        var dcNyquist = Math.fround(2 * Math.fround(Math.hypot(real[0], real[half])));
+        this.mags[0] = Math.fround(dcNyquist * scale);
+        for (var k = 1; k < half; k++) {
+          var mag = Math.fround(2 * Math.fround(Math.hypot(real[k], imag[k])));
+          this.mags[k] = Math.fround(mag * scale);
+        }
+        return this.mags;
+      };
+      RealFFT2.bands = function(mags, binWidth, layout, cleanAssignment) {
+        if (cleanAssignment === void 0) {
+          cleanAssignment = false;
+        }
+        var count = layout.count;
+        if (count <= 0 || mags.length === 0)
+          return [];
+        var kFactor = 2 * Math.sqrt(8 / 3);
+        var row = new Array(count).fill(0);
+        var band = 0;
+        for (var k = 0; k < mags.length; k++) {
+          var f = k * binWidth;
+          var m = mags[k];
+          if (cleanAssignment) {
+            if (f < layout.edges[0] || f >= layout.edges[count])
+              continue;
+            while (band + 1 < count && f >= layout.edges[band + 1]) {
+              band++;
+            }
+            row[band] += m;
+            continue;
+          }
+          var lo = layout.edges[band];
+          var hi = layout.edges[band + 1];
+          if (f < lo || f > hi) {
+            if (band + 1 < count && f >= hi) {
+              while (band + 1 < count && f >= layout.edges[band + 1]) {
+                band++;
+              }
+            }
+            row[band] += m / (hi - lo);
+          } else {
+            row[band] += m;
+          }
+        }
+        for (var b = 0; b < count; b++) {
+          row[b] *= kFactor;
+        }
+        return row;
+      };
+      return RealFFT2;
+    })()
+  );
+
+  // alwave-full/core/src/ring-buffer.js
+  var RingBuffer = (
+    /** @class */
+    (function() {
+      function RingBuffer2(capacity) {
+        if (capacity === void 0) {
+          capacity = 2048;
+        }
+        this.writeIndex = 0;
+        this.filled = 0;
+        this.capacity = capacity;
+        this.buffer = new Float32Array(capacity);
+      }
+      RingBuffer2.prototype.push = function(samples) {
+        var len = samples.length;
+        if (len === 0)
+          return;
+        if (len >= this.capacity) {
+          var start = len - this.capacity;
+          for (var i = 0; i < this.capacity; i++) {
+            this.buffer[i] = samples[start + i];
+          }
+          this.writeIndex = 0;
+          this.filled = this.capacity;
+          return;
+        }
+        var srcOffset = 0;
+        var remaining = len;
+        while (remaining > 0) {
+          var chunk = Math.min(remaining, this.capacity - this.writeIndex);
+          for (var i = 0; i < chunk; i++) {
+            this.buffer[this.writeIndex + i] = samples[srcOffset + i];
+          }
+          this.writeIndex = (this.writeIndex + chunk) % this.capacity;
+          srcOffset += chunk;
+          remaining -= chunk;
+        }
+        this.filled = Math.min(this.capacity, this.filled + len);
+      };
+      RingBuffer2.prototype.getLatest = function(out) {
+        if (out.length !== this.capacity) {
+          throw new Error("Output buffer length (".concat(out.length, ") must match capacity (").concat(this.capacity, ")"));
+        }
+        if (this.filled < this.capacity) {
+          out.fill(0);
+          var start_1 = (this.writeIndex - this.filled + this.capacity) % this.capacity;
+          var targetStart = this.capacity - this.filled;
+          for (var i = 0; i < this.filled; i++) {
+            out[targetStart + i] = this.buffer[(start_1 + i) % this.capacity];
+          }
+          return false;
+        }
+        var start = this.writeIndex;
+        var firstChunk = this.capacity - start;
+        for (var i = 0; i < firstChunk; i++) {
+          out[i] = this.buffer[start + i];
+        }
+        for (var i = 0; i < start; i++) {
+          out[firstChunk + i] = this.buffer[i];
+        }
+        return true;
+      };
+      RingBuffer2.prototype.reset = function() {
+        this.buffer.fill(0);
+        this.writeIndex = 0;
+        this.filled = 0;
+      };
+      return RingBuffer2;
+    })()
+  );
+
+  // alwave-full/core/src/spectrum-chain.js
+  var __spreadArray = function(to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+      if (ar || !(i in from)) {
+        if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+        ar[i] = from[i];
+      }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+  };
+  var SpectrumChain = (
+    /** @class */
+    (function() {
+      function SpectrumChain2(bandCount, layout, profile) {
+        this.bandCount = bandCount;
+        this.layout = layout;
+        var centres = layout.centres;
+        this.gain = centres.map(function(f) {
+          return BandLayout.smoothCal(profile.gains, f, profile.baseEdges);
+        });
+        this.exponent = centres.map(function(f) {
+          return BandLayout.smoothCal(profile.exponents, f, profile.baseEdges);
+        });
+        this.punch = centres.map(function(f) {
+          return BandLayout.smoothCal(profile.punch, f, profile.baseEdges);
+        });
+        var n = Math.max(1, layout.count);
+        this.history = [
+          new Array(n).fill(0),
+          new Array(n).fill(0),
+          new Array(n).fill(0)
+        ];
+        this.slow = new Array(n).fill(0);
+        this.output = new Array(n).fill(0);
+      }
+      SpectrumChain2.prototype.updateProfile = function(profile) {
+        var centres = this.layout.centres;
+        this.gain = centres.map(function(f) {
+          return BandLayout.smoothCal(profile.gains, f, profile.baseEdges);
+        });
+        this.exponent = centres.map(function(f) {
+          return BandLayout.smoothCal(profile.exponents, f, profile.baseEdges);
+        });
+        this.punch = centres.map(function(f) {
+          return BandLayout.smoothCal(profile.punch, f, profile.baseEdges);
+        });
+      };
+      SpectrumChain2.prototype.step = function(acc, dt, reactivity, noiseGateScale, profile) {
+        var n = this.output.length;
+        if (n === 0)
+          return [];
+        var value = new Array(n);
+        for (var i = 0; i < n; i++) {
+          var energy = i < acc.length ? acc[i] : 0;
+          var raw = energy * this.gain[i];
+          value[i] = Math.min(1, Math.max(0, Math.pow(Math.max(0, raw), this.exponent[i])));
+        }
+        var stepDt = Math.max(1e-3, Math.min(0.2, dt));
+        var alpha = 1 - Math.exp(-stepDt / Math.max(1e-6, profile.slowTau));
+        for (var i = 0; i < n; i++) {
+          this.slow[i] += (value[i] - this.slow[i]) * alpha;
+        }
+        var smoothed = new Array(n).fill(0);
+        for (var k = 0; k < profile.referenceKernel.length; k++) {
+          var weight = profile.referenceKernel[k];
+          var src = this.history[Math.min(k, 2)];
+          for (var i = 0; i < n; i++) {
+            smoothed[i] += weight * src[i];
+          }
+        }
+        var low = profile.deadbandLow * Math.max(0, noiseGateScale);
+        var high = profile.deadbandHigh * Math.max(0, noiseGateScale);
+        for (var i = 0; i < n; i++) {
+          var rise = Math.max(0, value[i] - smoothed[i]);
+          var gate = Math.min(1, Math.max(0, 1 - this.slow[i] / Math.max(1e-6, profile.gateLow)));
+          var amount = (this.punch[i] * gate + profile.punchBase) * Math.max(0, reactivity);
+          var shape = high > low ? Math.min(1, Math.max(0, (rise - low) / (high - low))) : 1;
+          this.output[i] = Math.fround(Math.min(1, Math.max(0, value[i] + amount * rise * shape)));
+        }
+        this.history[2] = __spreadArray([], this.history[1], true);
+        this.history[1] = __spreadArray([], this.history[0], true);
+        this.history[0] = __spreadArray([], value, true);
+        return this.output;
+      };
+      SpectrumChain2.prototype.reset = function() {
+        var n = this.output.length;
+        this.history = [
+          new Array(n).fill(0),
+          new Array(n).fill(0),
+          new Array(n).fill(0)
+        ];
+        this.slow = new Array(n).fill(0);
+        this.output.fill(0);
+      };
+      return SpectrumChain2;
+    })()
+  );
+
+  // alwave-full/core/src/tuning.js
+  var DEFAULT_TUNING_PROFILE = {
+    version: "1.0.0",
+    baseEdges: [20, 81, 170, 527, 1500, 4500, 1e4],
+    gains: [0.706, 0.706, 0.433, 0.433, 0.339, 0.3],
+    exponents: [1.15, 0.85, 0.75, 0.85, 0.7, 0.75],
+    punch: [3.45, 2.07, 3.45, 11.5, 1.38, 1.38],
+    referenceKernel: [0.5, 0.3, 0.2],
+    punchBase: 1.05,
+    gateLow: 0.35,
+    slowTau: 0.8,
+    deadbandLow: 0.01,
+    deadbandHigh: 0.06,
+    multiBandLowEdge: 40,
+    windowCalibration: [1.828, 1.765, 1.324, 1.351, 1.369, 1.424],
+    subBandTrim: 0.85,
+    spring: {
+      duration: 0.325,
+      damping: 0.83,
+      widthExpansion: 0.145,
+      pauseDuration: 0.6,
+      pauseDamping: 1
+    }
+  };
+
+  // alwave-full/core/src/analyzer.js
+  var SpectrumAnalyzer = (
+    /** @class */
+    (function() {
+      function SpectrumAnalyzer2(options) {
+        if (options === void 0) {
+          options = {};
+        }
+        var _a, _b, _c, _d, _e, _f, _g;
+        var bandCount = Math.max(1, (_a = options.bandCount) !== null && _a !== void 0 ? _a : 6);
+        var sampleRate = Math.max(1, (_b = options.sampleRate) !== null && _b !== void 0 ? _b : 48e3);
+        var tuningProfile = (_c = options.tuningProfile) !== null && _c !== void 0 ? _c : DEFAULT_TUNING_PROFILE;
+        this.bandCount = bandCount;
+        this.sampleRate = sampleRate;
+        this.windowSize = (_d = options.windowSize) !== null && _d !== void 0 ? _d : 2048;
+        this.tuningProfile = tuningProfile;
+        this.reactivity = Math.max(0, (_e = options.reactivity) !== null && _e !== void 0 ? _e : 1);
+        this.noiseGateScale = Math.max(0, (_f = options.noiseGateScale) !== null && _f !== void 0 ? _f : 1);
+        this.inputGain = Math.max(0, (_g = options.inputGain) !== null && _g !== void 0 ? _g : 1);
+        this.ringBuffer = new RingBuffer(this.windowSize);
+        this.fft = new RealFFT(this.windowSize);
+        this.windowBuf = new Float32Array(this.windowSize);
+        var binWidth = this.sampleRate / this.windowSize;
+        this.baseLayout = new BandLayout(Array.from(tuningProfile.baseEdges), Array.from({ length: Math.max(0, tuningProfile.baseEdges.length - 1) }, function(_, i) {
+          return i;
+        }), binWidth);
+        this.layout = BandLayout.make(bandCount, binWidth, tuningProfile.baseEdges, tuningProfile.multiBandLowEdge);
+        this.chain = new SpectrumChain(bandCount, this.layout, tuningProfile);
+      }
+      SpectrumAnalyzer2.prototype.pushSamples = function(pcm) {
+        this.ringBuffer.push(pcm);
+      };
+      SpectrumAnalyzer2.prototype.step = function(dt) {
+        this.ringBuffer.getLatest(this.windowBuf);
+        var mags = this.fft.computeMagnitudes(this.windowBuf);
+        if (mags.length === 0) {
+          return this.chain.step(new Array(this.bandCount).fill(0), dt, this.reactivity, this.noiseGateScale, this.tuningProfile);
+        }
+        var binWidth = this.sampleRate / this.windowSize;
+        var baseMags = RealFFT.bands(mags, binWidth, this.baseLayout, false);
+        var coarse = new Array(Math.min(6, baseMags.length));
+        for (var i = 0; i < coarse.length; i++) {
+          coarse[i] = baseMags[i] / this.tuningProfile.windowCalibration[i];
+        }
+        var acc;
+        if (this.bandCount <= 6) {
+          acc = coarse;
+        } else {
+          var rows = RealFFT.bands(mags, binWidth, this.layout, true);
+          var weights = this.layout.densityScale;
+          acc = new Array(this.layout.count).fill(0);
+          for (var i = 0; i < this.layout.count; i++) {
+            var p = Math.min(Math.max(this.layout.parent[i], 0), 5);
+            var scale = this.tuningProfile.windowCalibration[p];
+            if (this.layout.isWholeParentBand(i, this.tuningProfile.baseEdges)) {
+              acc[i] = coarse[p];
+            } else {
+              acc[i] = rows[i] * weights[i] / scale * this.tuningProfile.subBandTrim;
+            }
+          }
+        }
+        if (this.inputGain !== 1) {
+          var g = Math.max(0, this.inputGain);
+          for (var i = 0; i < acc.length; i++) {
+            acc[i] *= g;
+          }
+        }
+        return this.chain.step(acc, dt, this.reactivity, this.noiseGateScale, this.tuningProfile);
+      };
+      SpectrumAnalyzer2.prototype.reset = function() {
+        this.ringBuffer.reset();
+        this.chain.reset();
+      };
+      SpectrumAnalyzer2.recommendedBandCount = function(width, baseline, baseWidth, step) {
+        if (baseline === void 0) {
+          baseline = 6;
+        }
+        if (baseWidth === void 0) {
+          baseWidth = 168;
+        }
+        if (step === void 0) {
+          step = 28;
+        }
+        if (width <= baseWidth || step <= 0)
+          return baseline;
+        var extra = Math.floor((width - baseWidth) / step);
+        return baseline + Math.max(0, extra);
+      };
+      return SpectrumAnalyzer2;
+    })()
+  );
+  function createSpectrumAnalyzer(options) {
+    return new SpectrumAnalyzer(options);
+  }
+
+  // alwave-full/canvas/src/geometry.js
+  var CapsuleMetrics = (
+    /** @class */
+    (function() {
+      function CapsuleMetrics2(barWidth, spacing, minHeight, maxBarHeight, originX, centerY, cornerRadius, widthExpansion) {
+        if (widthExpansion === void 0) {
+          widthExpansion = 0.145;
+        }
+        this.barWidth = barWidth;
+        this.spacing = spacing;
+        this.minHeight = minHeight;
+        this.maxBarHeight = maxBarHeight;
+        this.originX = originX;
+        this.centerY = centerY;
+        this.cornerRadius = cornerRadius;
+        this.widthExpansion = widthExpansion;
+      }
+      CapsuleMetrics2.centered = function(boundsWidth, boundsHeight, count, capsuleWidth, capsuleSpacing, maxHeightRatio, widthExpansion) {
+        if (capsuleWidth === void 0) {
+          capsuleWidth = 4;
+        }
+        if (capsuleSpacing === void 0) {
+          capsuleSpacing = 3;
+        }
+        if (maxHeightRatio === void 0) {
+          maxHeightRatio = 0.9;
+        }
+        if (widthExpansion === void 0) {
+          widthExpansion = 0.145;
+        }
+        var n = Math.max(1, count);
+        var totalWidth = n * capsuleWidth + Math.max(0, n - 1) * capsuleSpacing;
+        return new CapsuleMetrics2(capsuleWidth, capsuleSpacing, capsuleWidth, boundsHeight * maxHeightRatio, (boundsWidth - totalWidth) * 0.5, boundsHeight * 0.5, capsuleWidth * 0.5, widthExpansion);
+      };
+      CapsuleMetrics2.prototype.frame = function(index, normalizedHeight) {
+        var value = Math.min(1, Math.max(0, normalizedHeight));
+        var height = this.minHeight + (this.maxBarHeight - this.minHeight) * value;
+        var width = this.barWidth * (1 + this.widthExpansion * value);
+        var centerX = this.originX + index * (this.barWidth + this.spacing) + this.barWidth * 0.5;
+        return {
+          x: centerX - width * 0.5,
+          y: this.centerY - height * 0.5,
+          width: width,
+          height: height,
+          cornerRadius: width * 0.5
+        };
+      };
+      return CapsuleMetrics2;
+    })()
+  );
+
+  // alwave-full/canvas/src/spring.js
+  var CapsuleSpringSolver = (
+    /** @class */
+    (function() {
+      function CapsuleSpringSolver2(response, dampingFraction) {
+        if (response === void 0) {
+          response = 0.2282;
+        }
+        if (dampingFraction === void 0) {
+          dampingFraction = 0.83;
+        }
+        this.response = Math.max(1e-3, response);
+        this.dampingFraction = Math.max(0, dampingFraction);
+      }
+      CapsuleSpringSolver2.fromDuration = function(duration, dampingFraction) {
+        if (duration === void 0) {
+          duration = 0.325;
+        }
+        if (dampingFraction === void 0) {
+          dampingFraction = 0.83;
+        }
+        var omega = 8.95 / Math.max(0.01, duration);
+        var response = 2 * Math.PI / omega;
+        return new CapsuleSpringSolver2(response, dampingFraction);
+      };
+      CapsuleSpringSolver2.step = function(position, velocity, target, omega, zeta, dt) {
+        if (omega <= 0 || dt <= 0) {
+          return { position: position, velocity: velocity };
+        }
+        var d0 = position - target;
+        var v0 = velocity;
+        var edge = 1e-4;
+        if (zeta < 1 - edge) {
+          var omegaD = omega * Math.sqrt(Math.max(0, 1 - zeta * zeta));
+          var e = Math.exp(-zeta * omega * dt);
+          var cosw = Math.cos(omegaD * dt);
+          var sinw = Math.sin(omegaD * dt);
+          var a = d0;
+          var b = (v0 + zeta * omega * d0) / Math.max(1e-12, omegaD);
+          var d = e * (a * cosw + b * sinw);
+          var v = e * (-zeta * omega * (a * cosw + b * sinw) + omegaD * (-a * sinw + b * cosw));
+          return { position: target + d, velocity: v };
+        } else if (zeta <= 1 + edge) {
+          var e = Math.exp(-omega * dt);
+          var a = d0;
+          var b = v0 + omega * d0;
+          var d = (a + b * dt) * e;
+          var v = (b - omega * (a + b * dt)) * e;
+          return { position: target + d, velocity: v };
+        } else {
+          var s = Math.sqrt(Math.max(0, zeta * zeta - 1));
+          var r1 = -omega * (zeta - s);
+          var r2 = -omega * (zeta + s);
+          var denom = r2 - r1;
+          var c2 = Math.abs(denom) > 1e-12 ? (v0 - r1 * d0) / denom : 0;
+          var c1 = d0 - c2;
+          var e1 = Math.exp(r1 * dt);
+          var e2 = Math.exp(r2 * dt);
+          var d = c1 * e1 + c2 * e2;
+          var v = c1 * r1 * e1 + c2 * r2 * e2;
+          return { position: target + d, velocity: v };
+        }
+      };
+      return CapsuleSpringSolver2;
+    })()
+  );
+  var CapsuleSpringFollower = (
+    /** @class */
+    (function() {
+      function CapsuleSpringFollower2(count, solver) {
+        if (count === void 0) {
+          count = 6;
+        }
+        if (solver === void 0) {
+          solver = CapsuleSpringSolver.fromDuration(0.325, 0.83);
+        }
+        this.count = Math.max(1, count);
+        this.solver = solver;
+        this.positions = new Array(this.count).fill(0);
+        this.velocities = new Array(this.count).fill(0);
+      }
+      CapsuleSpringFollower2.prototype.setCount = function(newCount) {
+        var count = Math.max(1, newCount);
+        if (count === this.count)
+          return;
+        var newPositions = new Array(count).fill(0);
+        var newVelocities = new Array(count).fill(0);
+        var copyLen = Math.min(count, this.count);
+        for (var i = 0; i < copyLen; i++) {
+          newPositions[i] = this.positions[i];
+          newVelocities[i] = this.velocities[i];
+        }
+        this.count = count;
+        this.positions = newPositions;
+        this.velocities = newVelocities;
+      };
+      CapsuleSpringFollower2.prototype.step = function(targets, rawDt) {
+        var dt = Math.max(0, Math.min(rawDt, 1 / 30));
+        if (dt <= 0)
+          return this.positions;
+        var omega = 2 * Math.PI / Math.max(1e-3, this.solver.response);
+        var zeta = this.solver.dampingFraction;
+        var maxStep = 1 / 120;
+        var remaining = dt;
+        while (remaining > 0) {
+          var stepDt = Math.min(remaining, maxStep);
+          var limit = Math.min(this.count, targets.length);
+          for (var i = 0; i < limit; i++) {
+            var _a = CapsuleSpringSolver.step(this.positions[i], this.velocities[i], targets[i], omega, zeta, stepDt), position = _a.position, velocity = _a.velocity;
+            this.positions[i] = position;
+            this.velocities[i] = velocity;
+          }
+          remaining -= stepDt;
+        }
+        return this.positions;
+      };
+      CapsuleSpringFollower2.prototype.isSettled = function(targets, positionEpsilon, velocityEpsilon) {
+        if (positionEpsilon === void 0) {
+          positionEpsilon = 8e-4;
+        }
+        if (velocityEpsilon === void 0) {
+          velocityEpsilon = 16e-4;
+        }
+        var limit = Math.min(this.count, targets.length);
+        for (var i = 0; i < limit; i++) {
+          if (Math.abs(targets[i] - this.positions[i]) > positionEpsilon)
+            return false;
+          if (Math.abs(this.velocities[i]) > velocityEpsilon)
+            return false;
+        }
+        return true;
+      };
+      CapsuleSpringFollower2.prototype.reset = function(to) {
+        if (to === void 0) {
+          to = 0;
+        }
+        this.positions.fill(to);
+        this.velocities.fill(0);
+      };
+      return CapsuleSpringFollower2;
+    })()
+  );
+
+  // alwave-full/canvas/src/renderer.js
+  var AlwaveCanvasRenderer = (
+    /** @class */
+    (function() {
+      function AlwaveCanvasRenderer2(canvas, options) {
+        if (options === void 0) {
+          options = {};
+        }
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+        this.artworkCanvas = null;
+        this.isPlaying = true;
+        this.cssWidth = 0;
+        this.cssHeight = 0;
+        this.canvas = canvas;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) {
+          throw new Error("Failed to acquire 2D rendering context from canvas");
+        }
+        this.ctx = ctx;
+        this.bandCount = Math.max(1, (_a = options.bandCount) !== null && _a !== void 0 ? _a : 6);
+        this.color = (_b = options.color) !== null && _b !== void 0 ? _b : "#ffffff";
+        this.capsuleWidth = (_c = options.capsuleWidth) !== null && _c !== void 0 ? _c : 4;
+        this.capsuleSpacing = (_d = options.capsuleSpacing) !== null && _d !== void 0 ? _d : 3;
+        this.widthExpansion = (_e = options.widthExpansion) !== null && _e !== void 0 ? _e : 0.145;
+        this.maxHeightRatio = (_f = options.maxHeightRatio) !== null && _f !== void 0 ? _f : 0.9;
+        this.dpr = (_g = options.dpr) !== null && _g !== void 0 ? _g : typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+        this.playSolver = CapsuleSpringSolver.fromDuration((_h = options.springDuration) !== null && _h !== void 0 ? _h : 0.325, (_j = options.springDamping) !== null && _j !== void 0 ? _j : 0.83);
+        this.pauseSolver = CapsuleSpringSolver.fromDuration((_k = options.pauseDuration) !== null && _k !== void 0 ? _k : 0.6, (_l = options.pauseDamping) !== null && _l !== void 0 ? _l : 1);
+        this.follower = new CapsuleSpringFollower(this.bandCount, this.playSolver);
+        if (options.artwork) {
+          this.setArtwork(options.artwork);
+        }
+        this.resize();
+      }
+      AlwaveCanvasRenderer2.prototype.setPlaying = function(playing) {
+        if (this.isPlaying !== playing) {
+          this.isPlaying = playing;
+          this.follower.solver = playing ? this.playSolver : this.pauseSolver;
+        }
+      };
+      AlwaveCanvasRenderer2.prototype.setBandCount = function(count) {
+        var n = Math.max(1, count);
+        if (n !== this.bandCount) {
+          this.bandCount = n;
+          this.follower.setCount(n);
+        }
+      };
+      AlwaveCanvasRenderer2.prototype.setSpringParameters = function(duration, dampingFraction) {
+        var omega = 8.95 / Math.max(0.01, duration);
+        this.playSolver.response = 2 * Math.PI / omega;
+        this.playSolver.dampingFraction = Math.max(0, dampingFraction);
+        if (this.isPlaying) {
+          this.follower.solver = this.playSolver;
+        }
+      };
+      AlwaveCanvasRenderer2.prototype.setPauseParameters = function(duration, dampingFraction) {
+        var omega = 8.95 / Math.max(0.01, duration);
+        this.pauseSolver.response = 2 * Math.PI / omega;
+        this.pauseSolver.dampingFraction = Math.max(0, dampingFraction);
+        if (!this.isPlaying) {
+          this.follower.solver = this.pauseSolver;
+        }
+      };
+      AlwaveCanvasRenderer2.prototype.setColor = function(color) {
+        this.color = color;
+      };
+      AlwaveCanvasRenderer2.prototype.setArtwork = function(source, options) {
+        var _a;
+        if (!source) {
+          this.artworkCanvas = null;
+          return;
+        }
+        if (typeof document === "undefined") {
+          this.artworkCanvas = null;
+          return;
+        }
+        var size = 96;
+        var offscreen = document.createElement("canvas");
+        offscreen.width = size;
+        offscreen.height = size;
+        var offCtx = offscreen.getContext("2d");
+        if (!offCtx) {
+          this.artworkCanvas = null;
+          return;
+        }
+        var sw = 0;
+        var sh = 0;
+        var srcAny = source;
+        if (typeof srcAny.naturalWidth === "number" && srcAny.naturalWidth > 0) {
+          sw = srcAny.naturalWidth;
+          sh = srcAny.naturalHeight;
+        } else if (typeof srcAny.videoWidth === "number" && srcAny.videoWidth > 0) {
+          sw = srcAny.videoWidth;
+          sh = srcAny.videoHeight;
+        } else if (typeof srcAny.width === "number" && srcAny.width > 0) {
+          sw = srcAny.width;
+          sh = srcAny.height;
+        }
+        if (sw <= 0 || sh <= 0) {
+          sw = size;
+          sh = size;
+        }
+        var minDim = Math.min(sw, sh);
+        var sx = (sw - minDim) * 0.5;
+        var sy = (sh - minDim) * 0.5;
+        try {
+          offCtx.drawImage(source, sx, sy, minDim, minDim, 0, 0, size, size);
+          var imgData = offCtx.getImageData(0, 0, size, size);
+          var blurRadius = (_a = options === null || options === void 0 ? void 0 : options.blurRadius) !== null && _a !== void 0 ? _a : 12;
+          applyBoxBlur(imgData, blurRadius);
+          offCtx.putImageData(imgData, 0, 0);
+          this.artworkCanvas = offscreen;
+        } catch (_b) {
+          this.artworkCanvas = offscreen;
+        }
+      };
+      AlwaveCanvasRenderer2.prototype.resize = function(width, height) {
+        var w = width !== null && width !== void 0 ? width : this.canvas.clientWidth || 300;
+        var h = height !== null && height !== void 0 ? height : this.canvas.clientHeight || 150;
+        this.cssWidth = w;
+        this.cssHeight = h;
+        var physicalWidth = Math.round(w * this.dpr);
+        var physicalHeight = Math.round(h * this.dpr);
+        if (this.canvas.width !== physicalWidth || this.canvas.height !== physicalHeight) {
+          this.canvas.width = physicalWidth;
+          this.canvas.height = physicalHeight;
+        }
+      };
+      AlwaveCanvasRenderer2.prototype.render = function(energyTargets, dt, isPlaying) {
+        if (isPlaying !== void 0) {
+          this.setPlaying(isPlaying);
+        }
+        var targets = this.isPlaying ? energyTargets : new Array(this.bandCount).fill(0);
+        var positions = this.follower.step(targets, dt);
+        var ctx = this.ctx;
+        var dpr = this.dpr;
+        var width = this.cssWidth || (this.canvas.clientWidth || 300);
+        var height = this.cssHeight || (this.canvas.clientHeight || 150);
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+        var metrics = CapsuleMetrics.centered(width, height, this.bandCount, this.capsuleWidth, this.capsuleSpacing, this.maxHeightRatio, this.widthExpansion);
+        if (this.artworkCanvas) {
+          ctx.save();
+          ctx.beginPath();
+          for (var i = 0; i < this.bandCount; i++) {
+            var normH = i < positions.length ? positions[i] : 0;
+            var rect = metrics.frame(i, normH);
+            this.appendCapsulePath(rect.x, rect.y, rect.width, rect.height, rect.cornerRadius);
+          }
+          ctx.clip();
+          var clusterW = this.bandCount * this.capsuleWidth + Math.max(0, this.bandCount - 1) * this.capsuleSpacing;
+          var squareSize = Math.max(clusterW, metrics.maxBarHeight) * 1.1;
+          ctx.drawImage(this.artworkCanvas, (width - squareSize) * 0.5, (height - squareSize) * 0.5, squareSize, squareSize);
+          ctx.restore();
+        } else {
+          for (var i = 0; i < this.bandCount; i++) {
+            var normH = i < positions.length ? positions[i] : 0;
+            var rect = metrics.frame(i, normH);
+            var color = typeof this.color === "function" ? this.color(i, this.bandCount) : this.color;
+            ctx.fillStyle = color;
+            this.drawCapsule(rect.x, rect.y, rect.width, rect.height, rect.cornerRadius);
+          }
+        }
+        ctx.restore();
+      };
+      AlwaveCanvasRenderer2.prototype.appendCapsulePath = function(x, y, width, height, radius) {
+        var ctx = this.ctx;
+        var r = Math.min(radius, width * 0.5, height * 0.5);
+        if (typeof ctx.roundRect === "function") {
+          ctx.roundRect(x, y, width, height, r);
+        } else {
+          ctx.moveTo(x + r, y);
+          ctx.lineTo(x + width - r, y);
+          ctx.arcTo(x + width, y, x + width, y + r, r);
+          ctx.lineTo(x + width, y + height - r);
+          ctx.arcTo(x + width, y + height, x + width - r, y + height, r);
+          ctx.lineTo(x + r, y + height);
+          ctx.arcTo(x, y + height, x, y + height - r, r);
+          ctx.lineTo(x, y + r);
+          ctx.arcTo(x, y, x + r, y, r);
+          ctx.closePath();
+        }
+      };
+      AlwaveCanvasRenderer2.prototype.drawCapsule = function(x, y, width, height, radius) {
+        var ctx = this.ctx;
+        ctx.beginPath();
+        this.appendCapsulePath(x, y, width, height, radius);
+        ctx.fill();
+      };
+      AlwaveCanvasRenderer2.prototype.reset = function() {
+        this.follower.reset();
+      };
+      return AlwaveCanvasRenderer2;
+    })()
+  );
+  function applyBoxBlur(imageData, radius) {
+    var data = imageData.data;
+    var w = imageData.width;
+    var h = imageData.height;
+    var r = Math.max(1, Math.floor(radius));
+    var tmp = new Uint8ClampedArray(data.length);
+    for (var pass = 0; pass < 3; pass++) {
+      for (var y = 0; y < h; y++) {
+        var row = y * w;
+        for (var x = 0; x < w; x++) {
+          var rSum = 0, gSum = 0, bSum = 0, aSum = 0, cnt = 0;
+          var xMin = Math.max(0, x - r);
+          var xMax = Math.min(w - 1, x + r);
+          for (var k = xMin; k <= xMax; k++) {
+            var idx = (row + k) * 4;
+            rSum += data[idx];
+            gSum += data[idx + 1];
+            bSum += data[idx + 2];
+            aSum += data[idx + 3];
+            cnt++;
+          }
+          var outIdx = (row + x) * 4;
+          tmp[outIdx] = rSum / cnt | 0;
+          tmp[outIdx + 1] = gSum / cnt | 0;
+          tmp[outIdx + 2] = bSum / cnt | 0;
+          tmp[outIdx + 3] = aSum / cnt | 0;
+        }
+      }
+      for (var x = 0; x < w; x++) {
+        for (var y = 0; y < h; y++) {
+          var rSum = 0, gSum = 0, bSum = 0, aSum = 0, cnt = 0;
+          var yMin = Math.max(0, y - r);
+          var yMax = Math.min(h - 1, y + r);
+          for (var k = yMin; k <= yMax; k++) {
+            var idx = (k * w + x) * 4;
+            rSum += tmp[idx];
+            gSum += tmp[idx + 1];
+            bSum += tmp[idx + 2];
+            aSum += tmp[idx + 3];
+            cnt++;
+          }
+          var outIdx = (y * w + x) * 4;
+          data[outIdx] = rSum / cnt | 0;
+          data[outIdx + 1] = gSum / cnt | 0;
+          data[outIdx + 2] = bSum / cnt | 0;
+          data[outIdx + 3] = aSum / cnt | 0;
+        }
+      }
+    }
+    for (var i = 0; i < data.length; i += 4) {
+      data[i] = Math.min(255, Math.max(20, data[i]));
+      data[i + 1] = Math.min(255, Math.max(20, data[i + 1]));
+      data[i + 2] = Math.min(255, Math.max(20, data[i + 2]));
+    }
+  }
+  return __toCommonJS(entry_exports);
+})();
         
         // 真实音频频谱与智能节拍律动驱动引擎
-        let lastFftTime = 0;
-        let realSpectrum = [0.08, 0.08, 0.08, 0.08, 0.08];
+        let lastFftTime = -Infinity;
         const waveBars = [];
         let eqBarsAtBaseline = true;
+        const SPECTRUM_BASELINE = 0.08;
+        const SPECTRUM_TIMEOUT_MS = 420;
+        const SPECTRUM_HOLD_AFTER_MS = 240;
+        const SPECTRUM_BAND_COUNT = 9;
+        const SILENT_SPECTRUM = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+        const LARGE_SPECTRUM_SETTLE_SECONDS = 0.8;
+        let spectrumAnalyzer;
+        let spectrumPcm;
+        let previousPcmLength = 0;
+        let pendingWaveform = null;
+        let spectrumVisible = true;
+        let miniSpectrumVisible = true;
+        let largeSpectrumRenderer;
+        let largeSpectrumUnavailable = false;
+        let largeSpectrumVisible = false;
+        let largeSpectrumTargets = SILENT_SPECTRUM;
+        let lastLargeSpectrumFrame = null;
+        let largeSpectrumIdleSeconds = 0;
+        let largeSpectrumAtRest = false;
+        let spectrumPalette = [];
+        let fallbackSpectrumPalette = makeFallbackSpectrumPalette();
+        let embeddedCoverPalette = null;
+        let onlineCoverPalette = null;
+        let spectrumArtwork = { url: '', image: null };
+        let renderedSpectrumArtwork = null;
+        let largeSpectrumPaletteDirty = true;
         let lastSyncedSpectrumVisible = null;
         Object.defineProperty(window, 'lastSyncedSpectrumVisible', {
             get: () => lastSyncedSpectrumVisible,
@@ -2980,6 +4247,14 @@
             const emptyVisible = !!(emptyBox && emptyBox.style.display !== 'none' && (!hasOfficialLyrics || emptyBox.style.opacity !== '0'));
             const largeVisible = !!(largeViz && largeViz.style.display === 'flex');
             const needSpectrum = emptyVisible || largeVisible;
+            if (spectrumVisible && !needSpectrum) resetSpectrumAnalysis();
+            spectrumVisible = needSpectrum;
+            miniSpectrumVisible = emptyVisible;
+            if (largeSpectrumVisible !== largeVisible) {
+                largeSpectrumVisible = largeVisible;
+                resetLargeSpectrum();
+                if (largeVisible) centerLargeSpectrum();
+            }
             if (needSpectrum !== lastSyncedSpectrumVisible) {
                 if (window.AndroidApp && window.AndroidApp.setSpectrumVisible) {
                     try {
@@ -3004,6 +4279,138 @@
         }
         window.syncSpectrumVisibility = syncSpectrumVisibility;
 
+        function centerLargeSpectrum() {
+            const leftPanel = document.querySelector('.left-panel');
+            const visualizer = document.getElementById('largeVisualizer');
+            if (!leftPanel || !visualizer) return;
+            const divider = leftPanel.getBoundingClientRect();
+            if (!divider.height) return;
+            visualizer.style.setProperty('--spectrum-center-x', `${(divider.right + window.innerWidth) / 2}px`);
+            visualizer.style.setProperty('--spectrum-center-y', `${(divider.top + divider.bottom) / 2}px`);
+        }
+
+        window.addEventListener('resize', () => {
+            if (largeSpectrumVisible) centerLargeSpectrum();
+        });
+
+        function makeFallbackSpectrumPalette() {
+            const hue = Math.floor(Math.random() * 360);
+            const span = 45 + Math.floor(Math.random() * 60);
+            return [hue, hue + span / 2, hue + span].map((value, index) =>
+                `hsl(${value % 360}, ${[78, 85, 76][index]}%, ${[69, 73, 66][index]}%)`);
+        }
+
+        function syncSpectrumCoverColor() {
+            const online = onlineCoverPalette && onlineCoverPalette.url === currentCoverUrl ? onlineCoverPalette : null;
+            const cover = online || embeddedCoverPalette;
+            const palette = cover ? cover.colors : fallbackSpectrumPalette;
+            if (spectrumPalette !== palette) {
+                spectrumPalette = palette;
+                document.documentElement.style.setProperty('--spectrum-gradient', `linear-gradient(90deg, ${palette.join(', ')})`);
+                largeSpectrumPaletteDirty = true;
+            }
+
+            const displayedCover = currentCoverUrl ? online : embeddedCoverPalette;
+            const url = displayedCover ? displayedCover.artwork : '';
+            if (url === spectrumArtwork.url) return;
+
+            const request = { url, image: null };
+            spectrumArtwork = request;
+            largeSpectrumPaletteDirty = true;
+            if (url) {
+                const image = new Image();
+                image.onload = () => {
+                    if (spectrumArtwork !== request) return;
+                    request.image = image;
+                    largeSpectrumPaletteDirty = true;
+                };
+                image.src = url;
+            }
+        }
+
+        function resetSpectrumCoverColor() {
+            embeddedCoverPalette = null;
+            onlineCoverPalette = null;
+            fallbackSpectrumPalette = makeFallbackSpectrumPalette();
+            syncSpectrumCoverColor();
+        }
+
+        window.onCoverPalette = function(generation, url, colors, artwork) {
+            if (generation !== currentPlaybackGeneration || currentTrack.isVideo || !Array.isArray(colors)
+                || colors.length < 2 || colors.length > 4 || !colors.every(color => /^#[0-9a-f]{6}$/i.test(color))) return;
+            const texture = typeof artwork === 'string' && artwork.indexOf('data:image/png;base64,') === 0 ? artwork : '';
+            const appearance = { url, colors, artwork: texture };
+            if (url) onlineCoverPalette = appearance;
+            else embeddedCoverPalette = appearance;
+            syncSpectrumCoverColor();
+        };
+
+        function resetSpectrumAnalysis() {
+            if (spectrumAnalyzer && lastFftTime !== -Infinity) spectrumAnalyzer.reset();
+            pendingWaveform = null;
+            lastFftTime = -Infinity;
+            largeSpectrumTargets = SILENT_SPECTRUM;
+        }
+
+        function resetLargeSpectrum() {
+            lastLargeSpectrumFrame = null;
+            largeSpectrumIdleSeconds = 0;
+            largeSpectrumAtRest = false;
+            if (largeSpectrumRenderer) largeSpectrumRenderer.reset();
+        }
+
+        function renderLargeSpectrum(now) {
+            if (!largeSpectrumVisible || largeSpectrumUnavailable) return;
+            const age = now - lastFftTime;
+            const hasSignal = isPlaying && age <= SPECTRUM_TIMEOUT_MS;
+            const hold = hasSignal && lastLargeSpectrumFrame !== null && age > SPECTRUM_HOLD_AFTER_MS;
+            if (!largeSpectrumPaletteDirty && ((!hasSignal && largeSpectrumAtRest) || hold)) return;
+
+            if (!largeSpectrumRenderer) {
+                try {
+                    largeSpectrumRenderer = new Alwave.AlwaveCanvasRenderer(document.getElementById('largeWave'), {
+                        bandCount: SPECTRUM_BAND_COUNT,
+                        color: spectrumPalette[0],
+                        capsuleWidth: 10,
+                        capsuleSpacing: 12,
+                        dpr: Math.min(window.devicePixelRatio || 1, 2)
+                    });
+                } catch (err) {
+                    largeSpectrumUnavailable = true;
+                    return;
+                }
+            }
+
+            if (largeSpectrumPaletteDirty) {
+                const canvas = largeSpectrumRenderer.canvas;
+                const ctx = canvas.getContext('2d');
+                const width = canvas.clientWidth || 200;
+                const gradient = ctx.createLinearGradient(0, 0, width, 0);
+                spectrumPalette.forEach((color, index) => gradient.addColorStop(index / (spectrumPalette.length - 1), color));
+                largeSpectrumRenderer.setColor(gradient);
+                if (renderedSpectrumArtwork !== spectrumArtwork.image) {
+                    renderedSpectrumArtwork = spectrumArtwork.image;
+                    largeSpectrumRenderer.setArtwork(renderedSpectrumArtwork);
+                }
+                largeSpectrumPaletteDirty = false;
+            }
+
+            const firstFrame = lastLargeSpectrumFrame === null;
+            const dt = firstFrame || hold ? 0 : Math.min((now - lastLargeSpectrumFrame) / 1000, 1 / 30);
+            lastLargeSpectrumFrame = now;
+            if (hasSignal) {
+                largeSpectrumIdleSeconds = 0;
+                largeSpectrumAtRest = false;
+            } else {
+                largeSpectrumIdleSeconds += dt;
+                if (firstFrame || largeSpectrumIdleSeconds >= LARGE_SPECTRUM_SETTLE_SECONDS) {
+                    largeSpectrumRenderer.reset();
+                    largeSpectrumAtRest = true;
+                }
+            }
+            largeSpectrumRenderer.render(largeSpectrumTargets, dt, hasSignal);
+        }
+
         function getEqualizerBars() {
             if (waveBars.length < 5) {
                 const eq = document.getElementById('equalizerWave');
@@ -3016,49 +4423,75 @@
             return waveBars;
         }
 
-        // Android 原生 Visualizer 实时回调：接收 9 个真实物理频段 (0.08 ~ 1.0)
-        window.onAudioSpectrum = function(b0, b1, b2, b3, b4, b5, b6, b7, b8) {
-            lastFftTime = performance.now();
-            const isSilenceCall = !isPlaying || (!b0 && !b1 && !b2 && !b3 && !b4);
-            const s9 = isPlaying ? [
-                Math.max(0.08, Math.min(1.0, b0 || 0)),
-                Math.max(0.08, Math.min(1.0, b1 || 0)),
-                Math.max(0.08, Math.min(1.0, b2 || 0)),
-                Math.max(0.08, Math.min(1.0, b3 || 0)),
-                Math.max(0.08, Math.min(1.0, b4 || 0)),
-                Math.max(0.08, Math.min(1.0, b5 || b3 || 0)),
-                Math.max(0.08, Math.min(1.0, b6 || b4 || 0)),
-                Math.max(0.08, Math.min(1.0, b7 || b4 || 0)),
-                Math.max(0.08, Math.min(1.0, b8 || b4 || 0))
-            ] : [0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08];
-            realSpectrum = [s9[0], s9[2], s9[4], s9[6], s9[8]];
-
-            const emptyBox = document.getElementById('emptyLyrics');
-            const largeViz = document.getElementById('largeVisualizer');
-            const emptyVisible = !emptyBox || emptyBox.style.display !== 'none';
-            const largeVisible = !!(largeViz && largeViz.style.display === 'flex');
-
-            // 仅在检索占位频谱可见或静音归零时更新 5 柱迷你均衡器 DOM，杜绝隐藏态 25Hz 无效重绘
-            if (emptyVisible || isSilenceCall) {
+        function updateMiniSpectrum(targets) {
+            const silent = targets.every(value => value <= SPECTRUM_BASELINE);
+            if (miniSpectrumVisible || silent) {
                 const bars = getEqualizerBars();
                 if (bars.length >= 5) {
                     for (let i = 0; i < 5; i++) {
-                        bars[i].style.height = (s9[i * 2] * 100) + '%';
+                        const height = (Math.round(Math.max(SPECTRUM_BASELINE, targets[i * 2]) * 1000) / 10) + '%';
+                        if (bars[i].style.height !== height) bars[i].style.height = height;
                     }
-                    eqBarsAtBaseline = isSilenceCall;
+                    eqBarsAtBaseline = silent;
                 }
+            }
+        }
+
+        window.onAudioWaveform = function(encoded, sampleRate) {
+            if (!encoded) {
+                resetSpectrumAnalysis();
+                updateMiniSpectrum(SILENT_SPECTRUM);
+                return;
+            }
+            if (!isPlaying || !spectrumVisible || document.hidden) return;
+            pendingWaveform = { encoded, sampleRate, time: performance.now() };
+        };
+
+        function analyzeWaveform(frame) {
+            const raw = atob(frame.encoded);
+            const windowSize = raw.length >= 2048 ? 2048 : 1024;
+            const rate = frame.sampleRate > 0 ? frame.sampleRate : 48000;
+            if (!spectrumAnalyzer || spectrumAnalyzer.sampleRate !== rate || spectrumAnalyzer.windowSize !== windowSize) {
+                spectrumAnalyzer = Alwave.createSpectrumAnalyzer({
+                    bandCount: SPECTRUM_BAND_COUNT,
+                    sampleRate: rate,
+                    windowSize
+                });
+                spectrumPcm = new Float32Array(windowSize);
+                previousPcmLength = 0;
+                lastFftTime = -Infinity;
+            }
+            const length = Math.min(raw.length, windowSize);
+            const offset = Math.floor((windowSize - length) / 2);
+            // Each capture is a snapshot. Center-pad only if the device returns fewer than 1024 samples.
+            if (length < previousPcmLength) spectrumPcm.fill(0);
+            previousPcmLength = length;
+            for (let i = 0; i < length; i++) {
+                spectrumPcm[offset + i] = (raw.charCodeAt(raw.length - length + i) - 128) / 128;
             }
 
-            // 仅在大号律动频谱可见或静音归零时更新 9 柱大频谱 DOM
-            if (largeVisible || isSilenceCall) {
-                const lbars = getLargeWaveBars();
-                if (lbars.length >= 9) {
-                    for (let i = 0; i < 9; i++) {
-                        lbars[i].style.height = (s9[i] * 100) + '%';
-                    }
-                }
+            const elapsed = frame.time - lastFftTime;
+            if (elapsed > SPECTRUM_TIMEOUT_MS && lastFftTime !== -Infinity) spectrumAnalyzer.reset();
+            const dt = elapsed > SPECTRUM_TIMEOUT_MS ? 1 / 22 : elapsed / 1000;
+            spectrumAnalyzer.pushSamples(spectrumPcm);
+            largeSpectrumTargets = spectrumAnalyzer.step(dt);
+            lastFftTime = frame.time;
+            if (miniSpectrumVisible) updateMiniSpectrum(largeSpectrumTargets);
+        }
+
+        function tickSpectrum(now) {
+            if (pendingWaveform) {
+                const frame = pendingWaveform;
+                pendingWaveform = null;
+                if (isPlaying && spectrumVisible && now - frame.time <= SPECTRUM_TIMEOUT_MS) analyzeWaveform(frame);
             }
-        };
+            if (!eqBarsAtBaseline && (!isPlaying || now - lastFftTime > SPECTRUM_TIMEOUT_MS)) {
+                updateMiniSpectrum(SILENT_SPECTRUM);
+            }
+            renderLargeSpectrum(now);
+        }
+
+        syncSpectrumCoverColor();
 
         // ===== 歌词视口手势上下拖拽滑动与 3 秒柔顺回滚 =====
         let isManualScrolling = false;
@@ -3662,18 +5095,6 @@
             }
         });
 
-        // 获取大号律动频谱条
-        let largeWaveBars = [];
-        function getLargeWaveBars() {
-            if (largeWaveBars.length === 0) {
-                const container = document.getElementById('largeWave');
-                if (container) {
-                    largeWaveBars = Array.from(container.getElementsByClassName('large-bar'));
-                }
-            }
-            return largeWaveBars;
-        }
-
         function applyLyricSourceForCurrentTrack(sourceId, isUserTriggered) {
             const trackKey = currentSongKey || (currentTrack && currentTrack.trackKey) || ((currentTrack ? currentTrack.title : '') + '\t' + (currentTrack ? currentTrack.artist : '')).toLowerCase().trim();
             const cached = ensureSongCacheEntry(trackKey);
@@ -3909,6 +5330,20 @@
             }
         };
 
+        function renderTrackCredits(title, artist, album, isVideo) {
+            document.getElementById('songArtist').textContent = artist !== '未知歌手' && !artist.toLowerCase().includes('bluetooth')
+                ? artist.replace(/\s*\/\s*/g, ' / ')
+                : (isVideo ? '蓝牙音频播放' : '未知歌手');
+
+            const albumName = album.trim();
+            const normalizedTitle = title.toLowerCase();
+            const normalizedAlbum = albumName.toLowerCase();
+            const showAlbum = !!albumName && !normalizedTitle.includes(normalizedAlbum) && !normalizedAlbum.includes(normalizedTitle);
+            const albumEl = document.getElementById('songAlbum');
+            albumEl.textContent = showAlbum ? albumName : '';
+            albumEl.hidden = !showAlbum;
+        }
+
         window.onMetadataChanged = function(data) {
             if (!data || !data.title) return;
             console.log("[JS] onMetadataChanged: title=" + data.title + " isVideo=" + data.isVideo);
@@ -3931,16 +5366,9 @@
                         showStreamLyric(streamLyric);
                     }
                 }
-                if (album && (!currentTrack.album || currentTrack.album === '')) {
+                if (album && !currentTrack.album) {
                     currentTrack.album = album;
-                    let artistAlbumText = (artist && artist !== "未知歌手" && !artist.toLowerCase().includes("bluetooth"))
-                        ? artist.replace(/\s*\/\s*/g, ' / ')
-                        : (isVideo ? "蓝牙音频播放" : "未知歌手");
-                    if (!title.toLowerCase().includes(album.toLowerCase()) && !album.toLowerCase().includes(title.toLowerCase())) {
-                        artistAlbumText = `${artistAlbumText} · ${album}`;
-                    }
-                    const songArtistEl = document.getElementById('songArtist');
-                    if (songArtistEl) songArtistEl.textContent = artistAlbumText;
+                    renderTrackCredits(title, artist, album, isVideo);
                 }
                 if (data.duration && data.duration > 0) {
                     currentTrack.duration = data.duration;
@@ -3953,8 +5381,12 @@
             }
 
             const isNewSong = (currentTrack.title !== title || currentTrack.artist !== artist);
+            const generationChanged = typeof data.generation === 'number' && data.generation !== currentPlaybackGeneration;
+            if (isNewSong || generationChanged) resetSpectrumCoverColor();
             if (isNewSong) {
                 lastSourceRequestId = {};
+                resetSpectrumAnalysis();
+                resetLargeSpectrum();
             }
             currentPlaybackGeneration = (typeof data.generation === 'number') ? data.generation : (currentPlaybackGeneration + 1);
             currentSongKey = data.trackKey || (songCache[(title + " - " + artist).toLowerCase().trim()] ? (title + " - " + artist).toLowerCase().trim() : (title + "\t" + artist + (album ? "\t" + album : "")).toLowerCase().trim());
@@ -3962,14 +5394,7 @@
             window.currentTrack = currentTrack;
 
             document.getElementById('songTitle').textContent = formatSongTitle(title);
-            let artistAlbumText = (artist && artist !== "未知歌手" && !artist.toLowerCase().includes("bluetooth"))
-                ? artist.replace(/\s*\/\s*/g, ' / ')
-                : (isVideo ? "蓝牙音频播放" : "未知歌手");
-
-            if (album && !title.toLowerCase().includes(album.toLowerCase()) && !album.toLowerCase().includes(title.toLowerCase())) {
-                artistAlbumText = `${artistAlbumText} · ${album}`;
-            }
-            document.getElementById('songArtist').textContent = artistAlbumText;
+            renderTrackCredits(title, artist, album, isVideo);
             document.getElementById('timeTotal').textContent = formatTime(data.duration);
 
             const trackKey = currentSongKey;
@@ -4148,9 +5573,10 @@
                 return;
             }
 
+            const now = performance.now();
             let currentPos = lastPositionMs;
             if (isPlaying) {
-                const delta = (performance.now() - lastSyncTime) * playbackSpeed;
+                const delta = (now - lastSyncTime) * playbackSpeed;
                 currentPos += delta;
             }
             if (currentPos < 0) currentPos = 0;
@@ -4233,26 +5659,16 @@
                 }
             }
 
-            // 动态音乐律动波形超时归零（仅在尚未归零时执行一次 DOM 写入）
-            if (!eqBarsAtBaseline) {
-                const shouldReset = !isPlaying || (performance.now() - lastFftTime > 250);
-                if (shouldReset) {
-                    const bars = getEqualizerBars();
-                    if (bars.length >= 5) {
-                        for (let i = 0; i < 5; i++) {
-                            bars[i].style.height = '8%';
-                        }
-                        eqBarsAtBaseline = true;
-                    }
-                }
-            }
-
+            tickSpectrum(now);
             timelineRafId = requestAnimationFrame(updateTimeline);
         }
         timelineRafId = requestAnimationFrame(updateTimeline);
 
         document.addEventListener('visibilitychange', function() {
-            if (!document.hidden && !timelineRafId) {
+            if (document.hidden) {
+                resetSpectrumAnalysis();
+                resetLargeSpectrum();
+            } else if (!timelineRafId) {
                 timelineRafId = requestAnimationFrame(updateTimeline);
             }
         });
@@ -4285,11 +5701,8 @@
                     lastRenderedTonearmAngle = -16;
                     tonearm.style.transform = 'rotate(-16deg)';
                 }
-                const bars = getEqualizerBars();
-                for (let i = 0; i < bars.length; i++) {
-                    bars[i].style.height = '8%';
-                }
-                eqBarsAtBaseline = true;
+                resetSpectrumAnalysis();
+                updateMiniSpectrum(SILENT_SPECTRUM);
             }
         }
 

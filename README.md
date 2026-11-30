@@ -7,9 +7,9 @@
 > **极简、高颜值的 Android 蓝牙音频大屏看板 & 桌面黑胶悬浮球**  
 > 手机蓝牙连上大屏设备放歌，电视 / 车机 / 智慧屏秒变现代拟物黑胶唱机与双语流光歌词幕布。
 
-[![Release](https://img.shields.io/badge/Release-v1.2.0-3b82f6.svg)](https://github.com/Arrow36/Bluetooth-Music-Canvas/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v1.3.0-3b82f6.svg)](https://github.com/Arrow36/Bluetooth-Music-Canvas/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Android%205.0%2B%20(API%2021%2B)-22c55e.svg)](https://developer.android.com)
-[![APK Size](https://img.shields.io/badge/APK%20Size-~505%20KB-06b6d4.svg)](https://github.com/Arrow36/Bluetooth-Music-Canvas/releases/latest/download/BluetoothMusicCanvas.apk)
+[![APK Size](https://img.shields.io/badge/APK%20Size-~512%20KiB-06b6d4.svg)](https://github.com/Arrow36/Bluetooth-Music-Canvas/releases/latest/download/BluetoothMusicCanvas.apk)
 [![License](https://img.shields.io/badge/License-MIT-f59e0b.svg)](LICENSE)
 
 [🌐 在线宣传页](https://arrow36.github.io/Bluetooth-Music-Canvas/) · [⬇️ 下载最新版 APK](https://github.com/Arrow36/Bluetooth-Music-Canvas/releases/latest/download/BluetoothMusicCanvas.apk) · [📦 Releases](https://github.com/Arrow36/Bluetooth-Music-Canvas/releases) · [📝 更新记录](CHANGELOG.md)
@@ -18,12 +18,12 @@
 
 ---
 
-## 🌟 v1.2.0 更新亮点
+## 🌟 v1.3.0 更新亮点
 
-- **三大国内源全面支持双语 / 罗马音歌词**：网易云音乐（`tlyric` / `romalrc`）、QQ 音乐（升级 `musicu.fcg` 提取完整中文译文）、酷狗音乐（解密 `KRC` 逐字歌词内嵌译文与罗马音）接入双语对齐与菜单一键开关。
-- **超长歌词平衡断句与译文协同排版**：优先按标点、括号与语种边界均分折行；多子句译文按权重匹配拆分行，不可拆单句在开启翻译时聚合为整句双语块并自动换行，杜绝截断。
-- **多源容灾与曲目解析修复**：接入 `LRCLIB` 全球同步歌词、`Apple iTunes`（HK / Global）封面兜底与 `120s` 限流熔断冷却；修复歌名括号内含斜杠导致误拆分问题。
-- **视觉升级与工程模块化**：默认全局开启磨砂毛玻璃；前端拆分为模块化 `frontend/` 目录自动打包，APK 构建集成签名与 4 字节 ZIP 对齐校验；详细记录见 [CHANGELOG.md](CHANGELOG.md)。
+- **新版频谱律动**采用 `apple-like-waves` 的 Web 音频分析与 Canvas 弹簧渲染，适配 Android 设备的 1024 或 2048 点采样窗口。横屏的胶囊柱置于竖线右侧区域中央。
+- **随封面变化的律动颜色**将模糊的封面纹理映入胶囊柱。无封面时，每首歌生成一组渐变色。
+- **沉浸播放排版**将黑胶、歌名和歌手放在左栏中间偏上。进度条、播放按钮和专辑名随四角控件一起淡入淡出，浮层在歌手行与底部控件之间自动居中。
+- **支持从正式版覆盖升级**。完整版记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
@@ -38,9 +38,10 @@
 - **长句均分与中文译文协同**：平衡计算各行视觉宽度避开单词截断与孤立标点，支持中文多子句按权重拆分高亮、单句译文整块居中对照以及超长译文自动换行。
 - **车载蓝牙歌词流 + 双层时间窗口校准**：原生解析网易云 / QQ 音乐蓝牙滚动歌词而不触发假切歌；$\pm 15\text{s}$ 优先窗口防副歌跨段跳转，过滤片头演职员行并内置 `2.5s` 防倒跳锁。
 
-### 3. 📊 1024 点物理频谱 & 智能视频分流
-- **9 频段 / 5 频段 AGC 动态音浪**：依据真实采样率将 `20Hz ~ 16kHz` 划分为 9 个物理频段并搭载自适应增益（AGC），即使系统音量调至极低甚至静音仍可全幅律动。
-- **按需跨桥门控 & `MediaClassifier` 分流**：正常滚动歌词期间自动暂停 `25Hz` 跨桥频谱推送释放 CPU；单一权威分类器识别 B 站/视频音轨或纯音乐，自动切入大号律动氛围模式。
+### 3. 📊 胶囊频谱与智能视频分流
+
+- **9 频段实时律动**读取 Android `Visualizer` 的音频波形，在 WebView 中执行 Hann 加窗、FFT 与频段分析，通过 Canvas 绘制弹簧胶囊柱。
+- **按需采样**在频谱可见时采样并推送有效波形。自动模式识别视频音轨和无同步歌词的纯音乐，切到律动氛围。
 
 ### 4. 🎧 真硬件蓝牙 A2DP 编码透视
 - 底层探测设备真实蓝牙音频编码（`SBC` / `AAC` / `aptX` / `aptX HD` / `LDAC`）、采样率（`44.1kHz` / `48.0kHz`）、位深与声道状态；`MediaMonitorService` 对无 `DUMP` 权限设备实施一次探测门控与超时保护，杜绝重复拉起 `dumpsys` 子进程。
@@ -57,11 +58,7 @@
 ## 📸 实机预览
 
 <div align="center">
-  <img src="docs/images/screen_latest.png" width="90%" alt="音乐模式与平滑高亮滚动歌词" style="border-radius: 12px;" />
-  <p><i>音乐模式：拟物毛玻璃黑胶循迹唱机 + 磨砂控制卡 + 450ms 预读平滑高亮歌词</i></p>
-  <br/>
-  <img src="docs/images/screen_video_mode.png" width="90%" alt="视频与环境音频 9 频段动态律动模式" style="border-radius: 12px;" />
-  <p><i>视频 / 纯音乐模式：MediaClassifier 智能分流 + 9 频段 AGC 动态律动音浪</i></p>
+  <img src="docs/images/screen_player_v1.3.0.png" width="90%" alt="左侧黑胶唱机与唤起的播放控件，右侧双语滚动歌词" style="border-radius: 12px;" />
 </div>
 
 ---
@@ -69,6 +66,8 @@
 ## 📦 安装与快速开始
 
 从 [GitHub Releases](https://github.com/Arrow36/Bluetooth-Music-Canvas/releases/latest) 下载最新版 **`BluetoothMusicCanvas.apk`**（仓库根目录亦同步保留 [`BluetoothMusicCanvas.apk`](BluetoothMusicCanvas.apk)）。
+
+已安装 GitHub 正式版的设备可直接覆盖安装，现有应用数据和设置会保留。
 
 ### 方式一：常规安装（推荐）
 1. 通过 U 盘、本地文件管理器或 `adb install -r BluetoothMusicCanvas.apk` 安装到 Android 5.0+ 大屏/电视设备。
@@ -116,7 +115,7 @@ adb shell pm grant com.bluetoothmusiccanvas android.permission.DUMP
 | **常规播放** | `确定 / OK` | 点击画面中央 / 播控按钮 | 沉浸态先唤醒四周控件；亮屏态控制播放/暂停 |
 | **常规播放** | `上 / 下方向键` | 歌词区域上下拖拽 | 浏览上下文歌词，停止操作 3 秒后平滑回滚 |
 | **常规播放** | `左 / 右方向键` | 点击上一曲 / 下一曲按钮 | 切换上一首 / 下一首曲目 |
-| **任意状态** | `菜单键 (Menu)` / 键盘 `M` | 点击右上角来源状态胶囊 | 展开 / 收起「歌词源切换 + 双语翻译 + 字号调节」菜单 |
+| **任意状态** | `菜单键 (Menu)` / 键盘 `M` | 点击右下角来源状态胶囊 | 展开 / 收起「歌词源切换 + 双语翻译 + 字号调节」菜单 |
 | **菜单展开** | `上 / 下` + `确定` | 直接点击菜单条目 | 切换 6 大词源 / 律动模式或开关「双语翻译」 |
 | **菜单展开** | `左 / 右方向键` | 点击字体大小 `-` / `+` 按钮 | 按 1px 步进微调歌词字号（`14px ~ 52px`） |
 | **退出/重启** | `返回键 (Back)` | 点击 / 长按右上角 `×` 按钮 | 优先关闭二级菜单；短按退至桌面悬浮球，长按 `×` 3 秒重启应用 |
@@ -158,7 +157,8 @@ Bluetooth-Music-Canvas/
 │   ├── MetadataNormalizer.java     # 歌名/歌手规范化、括弧斜杠保护与车载歌词流剥离
 │   ├── MediaClassifier.java        # 视频与正规音乐单一权威分类器
 │   ├── MetadataFetcher.java        # 四源双语歌词 + iTunes 封面 + 120s 熔断 + 50 首 LRU/负缓存
-│   ├── AudioVisualizerHelper.java  # 1024 点 FFT 9 频段频谱与按需跨桥门控
+│   ├── AudioVisualizerHelper.java  # Visualizer 波形采样与按需跨桥推送
+│   ├── CoverAccent.java            # 提取封面配色并缩小纹理图
 │   ├── BluetoothVolumeSync.java    # 实验性蓝牙音量回跳检测与恢复
 │   ├── WebAppInterface.java        # JS <-> Java 跨桥接口
 │   └── MainActivity.java           # 全屏硬件加速 WebView 与遥控器按键分发
@@ -181,3 +181,10 @@ Bluetooth-Music-Canvas/
 
 - 项目早期探索源于 [tianyi-c10h-skyworth-SK-L1001-mod](https://github.com/Arrow36/tianyi-c10h-skyworth-SK-L1001-mod)，现已演进为独立的通用 Android 大屏蓝牙音乐看板开源项目。
 - 本项目基于 [MIT License](LICENSE) 开源，欢迎提交 Issue 与 Pull Request。
+
+## 用到的开源项目
+
+- Web 频谱分析与 Canvas 胶囊渲染移植自 `@alwave/core` 和 `@alwave/canvas`，原 MIT 许可随源码和 APK 保留。[apple-like-waves](https://github.com/kmgcc/apple-like-waves)
+- 同步与纯文本歌词通过其公开 API 检索。[LRCLIB](https://github.com/tranxuanthang/lrclib)
+- 前端回归测试使用其 DOM 实现。[jsdom](https://github.com/jsdom/jsdom)
+- 引入的频谱代码使用 TypeScript 转译，并用 esbuild 打包。[TypeScript](https://github.com/microsoft/TypeScript) · [esbuild](https://github.com/evanw/esbuild)

@@ -186,10 +186,26 @@ async function runTests() {
     console.log("\n--- Group 4: Spectrum Baseline & No Fake Sine Wave on Silence ---");
     {
         // When paused or silent, bars must remain at resting baseline 0.08
-        window.onAudioSpectrum(0, 0, 0, 0, 0);
+        window.onAudioWaveform('', 0);
         const bars = window.getEqualizerBars();
         for (let i = 0; i < 5; i++) {
             assert(bars[i].style.height === '8%', `Bar ${i} is at resting baseline 0.08 on silence`);
+        }
+
+        for (const windowSize of [1024, 2048]) {
+            const sampleRate = 44100;
+            const analyzer = window.Alwave.createSpectrumAnalyzer({ bandCount: 9, sampleRate, windowSize });
+            const samples = Float32Array.from({ length: windowSize }, (_, index) =>
+                0.15 * Math.sin(2 * Math.PI * 220 * index / sampleRate));
+            for (let frame = 0; frame < 5; frame++) {
+                analyzer.pushSamples(samples);
+                analyzer.step(0.046);
+            }
+            const bands = analyzer.step(0.046);
+            assert(analyzer.windowSize === windowSize && bands.length === 9, `Uses a ${windowSize}-point window and returns nine bands`);
+            assert(bands[2] > 0.4 && bands[2] === Math.max(...bands), `${windowSize}-point frequency mapping places 220 Hz in the expected band`);
+            analyzer.reset();
+            assert(analyzer.step(0.046).every(value => value === 0), `${windowSize}-point analyzer resets to silence`);
         }
     }
 

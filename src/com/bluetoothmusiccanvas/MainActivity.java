@@ -23,6 +23,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import org.json.JSONObject;
+import org.json.JSONArray;
+
+import java.util.Arrays;
 
 public class MainActivity extends Activity {
     public static final String TAG = "MainActivity";
@@ -332,12 +335,10 @@ public class MainActivity extends Activity {
             if (mVisualizerHelper == null) {
                 mVisualizerHelper = new AudioVisualizerHelper(new AudioVisualizerHelper.OnWaveDataListener() {
                     @Override
-                    public void onFftBands(final float b0, final float b1, final float b2, final float b3, final float b4,
-                                           final float b5, final float b6, final float b7, final float b8) {
+                    public void onWaveform(String encoded, int sampleRateHz) {
                         if (mWebView != null && mPageLoaded) {
-                            mWebView.evaluateJavascript("window.onAudioSpectrum && window.onAudioSpectrum("
-                                    + b0 + "," + b1 + "," + b2 + "," + b3 + "," + b4 + ","
-                                    + b5 + "," + b6 + "," + b7 + "," + b8 + ");", null);
+                            mWebView.evaluateJavascript("window.onAudioWaveform && window.onAudioWaveform("
+                                    + JSONObject.quote(encoded) + "," + sampleRateHz + ");", null);
                         }
                     }
                 });
@@ -406,7 +407,7 @@ public class MainActivity extends Activity {
         }
         sInstanceRef.clear();
         if (mVisualizerHelper != null) {
-            mVisualizerHelper.stop();
+            mVisualizerHelper.close();
             mVisualizerHelper = null;
         }
         try {
@@ -786,11 +787,20 @@ public class MainActivity extends Activity {
                 MetadataFetcher.buildCacheKey(sCachedTitle, sCachedArtist, sCachedAlbum), 0, "auto");
     }
 
+    void dispatchCoverAppearance(final long generation, final String coverUrl, final CoverAccent accent) {
+        mHandler.post(() -> {
+            if (!mPageLoaded || mWebView == null || isFinishing() || isDestroyed()) return;
+            mWebView.evaluateJavascript("window.onCoverPalette && window.onCoverPalette(" + generation + ","
+                    + JSONObject.quote(coverUrl) + "," + new JSONArray(Arrays.asList(accent.colors)) + ","
+                    + JSONObject.quote(accent.artwork) + ");", null);
+        });
+    }
+
     public void dispatchPlaybackState(final boolean isPlaying, final long position, final float speed) {
         sCachedIsPlaying = isPlaying;
         sCachedPosition = position;
 
-        if (mVisualizerHelper != null && isPlaying) {
+        if (mResumed && mVisualizerHelper != null && isPlaying) {
             mVisualizerHelper.start();
         }
 
@@ -805,7 +815,7 @@ public class MainActivity extends Activity {
                     obj.put("speed", speed);
                     mWebView.evaluateJavascript("window.onPlaybackStateChanged && window.onPlaybackStateChanged(" + obj.toString() + ");", null);
                     if (!isPlaying) {
-                        mWebView.evaluateJavascript("window.onAudioSpectrum && window.onAudioSpectrum(0, 0, 0, 0, 0, 0, 0, 0, 0);", null);
+                        mWebView.evaluateJavascript("window.onAudioWaveform && window.onAudioWaveform('', 0);", null);
                     }
                 } catch (Exception e) {
                     e.printStackTrace();

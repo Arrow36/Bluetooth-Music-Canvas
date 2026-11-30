@@ -2,20 +2,32 @@ package com.bluetoothmusiccanvas;
 
 import android.media.audiofx.Visualizer;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
+import android.util.Base64;
 import android.util.Log;
 
 public class AudioVisualizerHelper {
     private static final String TAG = "AudioVisualizer";
-    private Visualizer mVisualizer;
+    private static final int MAX_CAPTURE_RETRIES = 3;
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
-    private boolean mIsRunning = false;
-    private OnWaveDataListener mListener;
-    private long mLastDispatchTime = 0;
+    private final HandlerThread mCaptureThread = new HandlerThread("BTMusicWaveform");
+    private final Handler mCaptureHandler;
+    private final Runnable mStartCapture = this::startCapture;
+    private final Runnable mRestartCapture = this::restartCapture;
+    private final Runnable mDeliverWaveform = this::deliverWaveform;
+    private final OnWaveDataListener mListener;
+    private volatile int mSession;
+    private volatile boolean mCaptureRequested;
+    private boolean mClosed;
+    private WaveformFrame mPendingFrame;
 
-    // AGC (Automatic Gain Control) & Dynamic Range Peak Trackers for 9 bands
-    private final float[] mBandPeaks = new float[]{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
-    private final float[] mBandSmooth = new float[]{0.08f, 0.08f, 0.08f, 0.08f, 0.08f, 0.08f, 0.08f, 0.08f, 0.08f};
+    // Visualizer and capture state are accessed on the capture thread.
+    private Visualizer mVisualizer;
+    private boolean mEnabledByUs = false;
+    private boolean mRestartPending = false;
+    private int mCaptureRetries = 0;
+    private Runnable mCaptureTask;
     private int mSilenceCount = 0;
     private int mActiveCount = 0;
     private volatile boolean mSpectrumVisible = true;
@@ -26,157 +38,185 @@ public class AudioVisualizerHelper {
     }
 
     public void setSpectrumVisible(boolean visible) {
-        this.mSpectrumVisible = visible;
+        if (mSpectrumVisible == visible) return;
+        mSpectrumVisible = visible;
+        if (visible) {
+            mCaptureHandler.post(() -> {
+                if (mSpectrumVisible && mCaptureTask != null) {
+                    mCaptureHandler.removeCallbacks(mCaptureTask);
+                    mCaptureHandler.post(mCaptureTask);
+                }
+            });
+        }
     }
 
     public interface OnWaveDataListener {
-        void onFftBands(float b0, float b1, float b2, float b3, float b4,
-                        float b5, float b6, float b7, float b8);
+        void onWaveform(String encoded, int sampleRateHz);
     }
 
     public AudioVisualizerHelper(OnWaveDataListener listener) {
         this.mListener = listener;
+        mCaptureThread.start();
+        mCaptureHandler = new Handler(mCaptureThread.getLooper());
     }
 
-    public synchronized void start() {
-        if (mIsRunning && mVisualizer != null) return;
-        try {
-            if (mVisualizer != null) {
-                try { mVisualizer.release(); } catch (Throwable ignored) {}
-                mVisualizer = null;
-            }
+    public void start() {
+        if (mClosed) return;
+        if (!mCaptureRequested) {
+            mSession++;
+            mCaptureRequested = true;
+        }
+        mCaptureHandler.removeCallbacks(mStartCapture);
+        mCaptureHandler.post(mStartCapture);
+    }
 
+    private void startCapture() {
+        if (!mCaptureRequested || mCaptureTask != null || mRestartPending) return;
+        try {
             // Audio session 0 captures the system audio output mix
             mVisualizer = new Visualizer(0);
-            int[] range = Visualizer.getCaptureSizeRange();
-            int captureSize = Math.min(1024, range[1]);
-            captureSize = Math.max(range[0], captureSize);
-            mVisualizer.setCaptureSize(captureSize);
-
-            int rate = Visualizer.getMaxCaptureRate();
-            int targetRate = Math.min(rate, 22000); // 22 Hz in millihertz
-
-            mVisualizer.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
-                @Override
-                public void onWaveFormDataCapture(Visualizer visualizer, byte[] waveform, int samplingRate) {
+            // An already enabled effect can be read, but Android will reject changes to its capture size.
+            if (!mVisualizer.getEnabled()) {
+                int[] range = Visualizer.getCaptureSizeRange();
+                int captureSize = Math.max(range[0], Math.min(2048, range[1]));
+                int sizeStatus = mVisualizer.setCaptureSize(captureSize);
+                if (sizeStatus != Visualizer.SUCCESS) {
+                    Log.w(TAG, "Using the current capture size; setCaptureSize returned " + sizeStatus);
                 }
-
-                @Override
-                public void onFftDataCapture(Visualizer visualizer, byte[] fft, int samplingRate) {
-                    processFft(fft, samplingRate);
+                int enableStatus = mVisualizer.setEnabled(true);
+                if (enableStatus != Visualizer.SUCCESS) {
+                    throw new IllegalStateException("setEnabled returned " + enableStatus);
                 }
-            }, targetRate, false, true);
-
-            mVisualizer.setEnabled(true);
-            mIsRunning = true;
-            Log.i(TAG, "Visualizer enabled successfully! captureSize=" + captureSize);
+                mEnabledByUs = true;
+            }
+            startWaveformCapture(mVisualizer, mSession);
         } catch (Throwable t) {
             Log.e(TAG, "Cannot start Visualizer(0): " + t.getMessage(), t);
-            mVisualizer = null;
-            mIsRunning = false;
+            releaseVisualizer();
+            if (mCaptureRetries > 0) scheduleRestart();
         }
     }
 
-    public synchronized void stop() {
-        mIsRunning = false;
+    private void startWaveformCapture(Visualizer visualizer, int session) {
+        byte[] waveform = new byte[visualizer.getCaptureSize()];
+        int sampleRateHz = Math.round(visualizer.getSamplingRate() / 1000f);
+        if (sampleRateHz > 0) sLastSamplingRateHz = sampleRateHz;
+        int maxRate = Visualizer.getMaxCaptureRate();
+        long visibleInterval = maxRate > 0 ? Math.max(46, (1000000L + maxRate - 1) / maxRate) : 46;
+        // Some TV firmware enables the effect but never sends periodic capture callbacks.
+        mCaptureTask = new Runnable() {
+            private boolean retriedCapture;
+
+            @Override
+            public void run() {
+                if (mCaptureTask != this || !isCurrentSession(session)) return;
+                try {
+                    int status = visualizer.getWaveForm(waveform);
+                    if (status == Visualizer.ERROR_INVALID_OPERATION && !retriedCapture) {
+                        retriedCapture = true;
+                        mCaptureHandler.postDelayed(this, 30);
+                        return;
+                    }
+                    if (status != Visualizer.SUCCESS) {
+                        throw new IllegalStateException("getWaveForm returned " + status);
+                    }
+                    retriedCapture = false;
+                    mCaptureRetries = 0;
+                    processWaveform(waveform, sampleRateHz, session);
+                    mCaptureHandler.postDelayed(this, mSpectrumVisible ? visibleInterval : Math.max(250, visibleInterval));
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "Visualizer stopped returning waveform data: " + e.getMessage());
+                    releaseVisualizer();
+                    scheduleRestart();
+                }
+            }
+        };
+        mCaptureHandler.post(mCaptureTask);
+        Log.i(TAG, "Reading waveform from Visualizer, captureSize=" + waveform.length
+                + ", maxCaptureSize=" + Visualizer.getCaptureSizeRange()[1]
+                + ", sampleRateHz=" + sampleRateHz + ", enabledByUs=" + mEnabledByUs);
+    }
+
+    private void scheduleRestart() {
+        if (mCaptureRequested && mCaptureRetries < MAX_CAPTURE_RETRIES) {
+            mCaptureRetries++;
+            mRestartPending = true;
+            mCaptureHandler.postDelayed(mRestartCapture, 70L * mCaptureRetries);
+        }
+    }
+
+    private void restartCapture() {
+        mRestartPending = false;
+        startCapture();
+    }
+
+    public void stop() {
+        mCaptureRequested = false;
+        mSession++;
+        synchronized (this) {
+            mPendingFrame = null;
+            mMainHandler.removeCallbacks(mDeliverWaveform);
+        }
+        mCaptureHandler.removeCallbacks(mStartCapture);
+        mCaptureHandler.post(this::stopCapture);
+    }
+
+    public void close() {
+        mClosed = true;
+        stop();
+        mCaptureThread.quitSafely();
+    }
+
+    private void stopCapture() {
+        mCaptureHandler.removeCallbacks(mRestartCapture);
+        mRestartPending = false;
+        mCaptureRetries = 0;
+        mSilenceCount = 0;
+        mActiveCount = 0;
+        releaseVisualizer();
+    }
+
+    private void releaseVisualizer() {
+        if (mCaptureTask != null) {
+            mCaptureHandler.removeCallbacks(mCaptureTask);
+            mCaptureTask = null;
+        }
         if (mVisualizer != null) {
             try {
-                mVisualizer.setEnabled(false);
-                mVisualizer.release();
+                if (mEnabledByUs) mVisualizer.setEnabled(false);
             } catch (Throwable ignored) {}
+            try { mVisualizer.release(); } catch (Throwable ignored) {}
             mVisualizer = null;
             Log.i(TAG, "Visualizer stopped and released");
         }
+        mEnabledByUs = false;
     }
 
-    private void processFft(byte[] fft, int samplingRate) {
-        if (fft == null || fft.length < 16) return;
+    private boolean isCurrentSession(int session) {
+        return mCaptureRequested && session == mSession;
+    }
 
-        long now = System.currentTimeMillis();
-        // When spectrum bars are hidden (e.g. scrolling lyrics active), throttle ambient check to 250ms
-        // and skip expensive 25Hz WebView evaluateJavascript calls completely.
-        long minInterval = mSpectrumVisible ? 45 : 250;
-        if (now - mLastDispatchTime < minInterval) return;
-        mLastDispatchTime = now;
-
-        float fs = samplingRate > 0 ? (samplingRate / 1000.0f) : 48000.0f;
-        if (samplingRate > 0) {
-            sLastSamplingRateHz = Math.round(fs);
+    private void processWaveform(byte[] waveform, int sampleRateHz, int session) {
+        // Activity detection uses the signal variance only. The WebView analyzes the spectrum.
+        int sum = 0;
+        long squaredSum = 0;
+        for (byte sample : waveform) {
+            int pcm = (sample & 0xff) - 128;
+            sum += pcm;
+            squaredSum += pcm * pcm;
         }
-        int n = fft.length / 2;
-        int fftSize = fft.length;
-        float binWidth = fs / fftSize; // Hz per bin
-
-        float[] mags = new float[n];
-        mags[0] = Math.abs(fft[0]);
-        for (int k = 1; k < n; k++) {
-            float r = fft[2 * k];
-            float i = fft[2 * k + 1];
-            mags[k] = (float) Math.hypot(r, i);
-        }
-
-        // Physical frequency spectrum bands (9 authentic bands, no interpolation):
-        // 0: Sub-bass (20Hz - 60Hz)
-        // 1: Bass / Kick (60Hz - 150Hz)
-        // 2: Upper Bass (150Hz - 350Hz)
-        // 3: Low-Mid (350Hz - 700Hz)
-        // 4: Core Midrange / Vocal (700Hz - 1400Hz)
-        // 5: Upper-Mid (1400Hz - 2800Hz)
-        // 6: Presence (2800Hz - 5000Hz)
-        // 7: Brilliance (5000Hz - 9000Hz)
-        // 8: High Treble / Air (9000Hz - 16000Hz)
-        float[] rawBands = new float[9];
-        rawBands[0] = avgFreq(mags, binWidth, 20f, 60f, n);
-        rawBands[1] = avgFreq(mags, binWidth, 60f, 150f, n);
-        rawBands[2] = avgFreq(mags, binWidth, 150f, 350f, n);
-        rawBands[3] = avgFreq(mags, binWidth, 350f, 700f, n);
-        rawBands[4] = avgFreq(mags, binWidth, 700f, 1400f, n);
-        rawBands[5] = avgFreq(mags, binWidth, 1400f, 2800f, n);
-        rawBands[6] = avgFreq(mags, binWidth, 2800f, 5000f, n);
-        rawBands[7] = avgFreq(mags, binWidth, 5000f, 9000f, n);
-        rawBands[8] = avgFreq(mags, binWidth, 9000f, 16000f, n);
-
-        float totalEnergy = 0f;
-        for (int i = 0; i < 9; i++) {
-            totalEnergy += rawBands[i];
-        }
-        if (totalEnergy < 0.25f) {
-            // Signal is effectively silent or muted by hardware output
+        double mean = (double) sum / waveform.length;
+        double variance = (double) squaredSum / waveform.length - mean * mean;
+        if (variance < 1.0) {
             mSilenceCount++;
             mActiveCount = 0;
-
-            // Decay to resting baseline 0.08f so bars don't freeze on silence
-            boolean hasDecayed = false;
-            for (int i = 0; i < 9; i++) {
-                if (mBandSmooth[i] > 0.081f) {
-                    mBandSmooth[i] = mBandSmooth[i] * 0.5f;
-                    hasDecayed = true;
-                } else {
-                    mBandSmooth[i] = 0.08f;
-                }
+            if (mSilenceCount == 2) {
+                enqueueWaveform(null, sampleRateHz, session);
             }
-            if (mSpectrumVisible && (hasDecayed || mSilenceCount <= 3)) {
-                final float b0 = mBandSmooth[0], b1 = mBandSmooth[1], b2 = mBandSmooth[2];
-                final float b3 = mBandSmooth[3], b4 = mBandSmooth[4], b5 = mBandSmooth[5];
-                final float b6 = mBandSmooth[6], b7 = mBandSmooth[7], b8 = mBandSmooth[8];
-                mMainHandler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (mListener != null) {
-                            mListener.onFftBands(b0, b1, b2, b3, b4, b5, b6, b7, b8);
-                        }
-                    }
-                });
-            }
-
-            if (mSilenceCount == 45) { // ~1.5s 持续静音
-                mMainHandler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (MainActivity.sInstance != null) {
-                            MainActivity.sInstance.notifyAudioSilence();
-                        }
-                    }
+            if (mSilenceCount == 45) {
+                mMainHandler.post(() -> {
+                    MainActivity activity = MainActivity.sInstance;
+                    if (activity != null && isCurrentSession(session)) activity.notifyAudioSilence();
                 });
             }
             return;
@@ -185,67 +225,45 @@ public class AudioVisualizerHelper {
         mSilenceCount = 0;
         mActiveCount++;
         if (mActiveCount == 3 || (mActiveCount > 3 && mActiveCount % 20 == 0)) {
-            // 扬声器已持续输出真实音频（覆盖小红书、抖音等未推 MediaSession 状态的视频流）
-            mMainHandler.post(new Runnable() {
-                @Override
-                public void run() {
-                    if (MainActivity.sInstance != null) {
-                        MainActivity.sInstance.notifyAudioEnergyDetected();
-                    }
-                }
+            mMainHandler.post(() -> {
+                MainActivity activity = MainActivity.sInstance;
+                if (activity != null && isCurrentSession(session)) activity.notifyAudioEnergyDetected();
             });
         }
+        enqueueWaveform(waveform, sampleRateHz, session);
+    }
 
-        if (!mSpectrumVisible) {
-            return;
+    private void enqueueWaveform(byte[] samples, int rate, int session) {
+        if (mListener == null || !mSpectrumVisible || !isCurrentSession(session)) return;
+        String encoded = samples == null ? "" : Base64.encodeToString(samples, Base64.NO_WRAP);
+        synchronized (this) {
+            if (!isCurrentSession(session)) return;
+            boolean scheduleDelivery = mPendingFrame == null;
+            mPendingFrame = new WaveformFrame(encoded, rate, session);
+            if (scheduleDelivery) mMainHandler.post(mDeliverWaveform);
         }
+    }
 
-        // AGC & Adaptive Peak Tracking:
-        // Automatically normalizes relative loudness across frequency bands independent of volume slider!
-        final float[] outBands = new float[9];
-        for (int i = 0; i < 9; i++) {
-            if (rawBands[i] > mBandPeaks[i]) {
-                mBandPeaks[i] = rawBands[i];
-            } else {
-                mBandPeaks[i] = Math.max(0.5f, mBandPeaks[i] * 0.965f);
-            }
-
-            float norm = rawBands[i] / Math.max(0.6f, mBandPeaks[i]);
-            norm = (float) Math.pow(norm, 1.3);
-            mBandSmooth[i] = mBandSmooth[i] * 0.30f + norm * 0.70f;
-            outBands[i] = clamp(mBandSmooth[i], 0.10f, 1.0f);
+    private void deliverWaveform() {
+        WaveformFrame frame;
+        synchronized (this) {
+            frame = mPendingFrame;
+            mPendingFrame = null;
         }
-
-        mMainHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                if (mListener != null) {
-                    mListener.onFftBands(outBands[0], outBands[1], outBands[2],
-                            outBands[3], outBands[4], outBands[5],
-                            outBands[6], outBands[7], outBands[8]);
-                }
-            }
-        });
+        if (frame != null && mSpectrumVisible && isCurrentSession(frame.session)) {
+            mListener.onWaveform(frame.encoded, frame.rate);
+        }
     }
 
-    private static float avg(float[] arr, int s, int e) {
-        if (s >= arr.length) return 0f;
-        if (e >= arr.length) e = arr.length - 1;
-        if (s > e) return arr[s];
-        float sum = 0;
-        for (int i = s; i <= e; i++) sum += arr[i];
-        return sum / (e - s + 1);
-    }
+    private static final class WaveformFrame {
+        final String encoded;
+        final int rate;
+        final int session;
 
-    private static float avgFreq(float[] mags, float binWidth, float startFreq, float endFreq, int n) {
-        if (binWidth <= 0 || n <= 1) return 0f;
-        int startBin = Math.max(1, Math.min(n - 1, Math.round(startFreq / binWidth)));
-        int endBin = Math.max(1, Math.min(n - 1, Math.round(endFreq / binWidth)));
-        if (startBin > endBin) endBin = startBin;
-        return avg(mags, startBin, endBin);
-    }
-
-    private static float clamp(float v, float min, float max) {
-        return Math.max(min, Math.min(max, v));
+        WaveformFrame(String encoded, int rate, int session) {
+            this.encoded = encoded;
+            this.rate = rate;
+            this.session = session;
+        }
     }
 }
