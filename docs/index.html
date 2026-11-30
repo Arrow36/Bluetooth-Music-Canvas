@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bluetooth Music Canvas · 蓝牙音乐看板 — 让大屏秒变流光黑胶唱机</title>
-  <meta name="description" content="极简、高颜值的 Android 蓝牙音频大屏看板与桌面黑胶悬浮球。支持拟物毛玻璃黑胶唱机、网易云/QQ/酷狗/LRCLIB 四源双语歌词、1024点9频段动态频谱与真硬件蓝牙编码透视。" />
+  <meta name="description" content="适用于 Android 大屏的蓝牙音乐看板。支持沉浸式黑胶播放、四源双语歌词和随专辑封面配色的九频段胶囊律动。" />
   <link rel="icon" type="image/png" href="images/logo.png" />
   <style>
     :root {
@@ -253,7 +253,7 @@
       transition: all 0.2s ease;
     }
 
-    .tab-btn.active {
+    .tab-btn[aria-pressed="true"] {
       background: rgba(255, 255, 255, 0.14);
       color: #ffffff;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
@@ -396,7 +396,7 @@
     /* 快速安装区块 */
     .install-grid {
       display: grid;
-      grid-template-columns: 1fr 1.25fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
       gap: 20px;
       align-items: stretch;
     }
@@ -453,10 +453,12 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       margin-bottom: 12px;
     }
 
     .copy-btn {
+      flex-shrink: 0;
       padding: 6px 14px;
       font-size: 12.5px;
       border-radius: 999px;
@@ -523,7 +525,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .install-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
@@ -537,11 +539,6 @@
       .features-grid,
       .metrics {
         grid-template-columns: 1fr;
-      }
-      .showcase-tabs {
-        display: flex;
-        flex-direction: column;
-        border-radius: 16px;
       }
     }
   </style>
@@ -575,10 +572,10 @@
           <span>v1.3.0 正式发布 · Android 5.0+ · 约 512 KiB</span>
         </div>
         <h1>
-          <span class="gradient-text">让电视与大屏设备，秒变流光黑胶唱机</span>
+          <span class="gradient-text">把 Android 大屏变成黑胶唱机</span>
         </h1>
         <p class="subtitle">
-          极简、高颜值的 Android 蓝牙音频大屏看板与桌面黑胶悬浮球。手机蓝牙连接放歌即刻自动点亮，提供拟物毛玻璃唱针循迹、网易云 / QQ / 酷狗 / LRCLIB 四源双语歌词与封面配色的 9 频段动态音浪。
+          手机连上 Android 大屏播放音乐，即可看到旋转黑胶、双语同步歌词和随专辑封面变色的胶囊频谱。
         </p>
         <div class="hero-cta">
           <a class="btn btn-primary" href="https://github.com/Arrow36/Bluetooth-Music-Canvas/releases/latest/download/BluetoothMusicCanvas.apk">⬇️ 下载安装包 (v1.3.0)</a>
@@ -586,27 +583,27 @@
           <a class="btn btn-ghost" href="https://github.com/Arrow36/Bluetooth-Music-Canvas/releases" target="_blank" rel="noopener">📦 所有版本</a>
         </div>
 
-        <div class="showcase-wrap" id="preview">
-          <div class="showcase-tabs" role="tablist" aria-label="实机截图切换">
-            <button class="tab-btn active" type="button" data-img="images/screen_latest.png" data-caption="音乐模式：拟物毛玻璃唱针随进度循迹 + 四源双语平滑滚动歌词（支持长句均衡分句与译文开关）">
-              🎵 音乐与歌词模式
+        <figure class="showcase-wrap" id="preview">
+          <div class="showcase-tabs" role="group" aria-label="实机截图切换">
+            <button class="tab-btn" type="button" aria-pressed="true" data-img="images/screen_player_v1.3.0.png" data-alt="左侧黑胶唱机和播放控件，右侧双语滚动歌词" data-caption="轻点画面或按遥控器确认键，唤起四角控件和播放浮层。">
+              唤起控件
             </button>
-            <button class="tab-btn" type="button" data-img="images/screen_video_mode.png" data-caption="视频 / 纯音乐模式：MediaClassifier 自动识别非歌曲音轨并切换至 9 频段 AGC 自适应动态音浪">
-              📊 视频与律动模式
+            <button class="tab-btn" type="button" aria-pressed="false" data-img="images/screen_player_immersive_v1.3.0.png" data-alt="控件隐藏后的黑胶唱机、歌名、歌手和双语歌词" data-caption="控件淡出后，左栏保留黑胶、歌名和歌手，歌词继续滚动。">
+              沉浸播放
             </button>
           </div>
           <div class="device-frame">
-            <img id="showcaseImg" src="images/screen_latest.png" alt="Bluetooth Music Canvas 实机画面" />
+            <img id="showcaseImg" src="images/screen_player_v1.3.0.png" width="1280" height="800" alt="左侧黑胶唱机和播放控件，右侧双语滚动歌词" />
           </div>
-          <p class="showcase-caption" id="showcaseCaption">
-            音乐模式：拟物毛玻璃唱针随进度循迹 + 四源双语平滑滚动歌词（支持长句均衡分句与译文开关）
-          </p>
-        </div>
+          <figcaption class="showcase-caption" id="showcaseCaption" aria-live="polite">
+            轻点画面或按遥控器确认键，唤起四角控件和播放浮层。
+          </figcaption>
+        </figure>
 
         <div class="metrics">
           <div class="metric-card">
             <div class="metric-val">~512 KiB</div>
-            <div class="metric-label">零第三方庞大依赖，轻盈纯原生</div>
+            <div class="metric-label">正式版 APK 大小</div>
           </div>
           <div class="metric-card">
             <div class="metric-val">4 大词库</div>
@@ -617,8 +614,8 @@
             <div class="metric-label">1024 / 2048 点 FFT · 封面纹理</div>
           </div>
           <div class="metric-card">
-            <div class="metric-val">0% CPU</div>
-            <div class="metric-label">离屏背景预烘焙 + 后台 WebView 休眠</div>
+            <div class="metric-val">按需渲染</div>
+            <div class="metric-label">封面背景预处理，后台暂停 WebView 渲染</div>
           </div>
         </div>
       </div>
@@ -628,13 +625,12 @@
       <div class="container">
         <div class="section-head">
           <h2>为客厅大屏、车机与带屏音箱而生</h2>
-          <p>兼顾拟物光影美学与电视盒子低算力现实，每一处动画、每一条接口均经过实机调优</p>
         </div>
         <div class="features-grid">
           <article class="feature-card">
             <div class="feature-icon">💿</div>
-            <h3>拟物毛玻璃唱机 & 物理唱针</h3>
-            <p>白透磨砂唱针随歌曲进度从外槽平滑游走至内圈，暂停自动抬杆归槽；默认全局开启磨砂毛玻璃，切歌瞬间完成流体封面预烘焙，播放期间零背景模糊着色器负载。</p>
+            <h3>沉浸式黑胶播放</h3>
+            <p>磨砂唱针随进度移动。黑胶、歌名和歌手在左栏居中偏上，进度条、播放按钮和专辑名随四角控件一起淡入淡出。</p>
           </article>
           <article class="feature-card">
             <div class="feature-icon">🎤</div>
@@ -644,7 +640,7 @@
           <article class="feature-card">
             <div class="feature-icon">📊</div>
             <h3>9 频段胶囊律动</h3>
-            <p>采集 Android 音频波形，使用 apple-like-waves 分析频谱并绘制弹簧胶囊。胶囊颜色来自模糊的封面纹理，频谱可见时才推送波形。</p>
+            <p>弹簧胶囊随音乐在右栏中央律动，颜色来自模糊的专辑封面。读不到封面时会为当前曲目生成渐变色。</p>
           </article>
           <article class="feature-card">
             <div class="feature-icon">🎧</div>
@@ -669,7 +665,7 @@
       <div class="container">
         <div class="section-head">
           <h2>一分钟安装与开启</h2>
-          <p>支持 Android 5.0+ 电视、电视盒子、车机与带屏音箱，无需 Root</p>
+          <p>支持 Android 5.0+ 电视、电视盒子、车机和带屏音箱。已安装 GitHub 正式版的设备可直接覆盖升级并保留设置。</p>
         </div>
         <div class="install-grid">
           <div class="glass-panel">
@@ -722,6 +718,7 @@ adb shell appops set com.bluetoothmusiccanvas RUN_IN_BACKGROUND allow</pre>
         <a href="https://github.com/Arrow36/Bluetooth-Music-Canvas" target="_blank" rel="noopener">GitHub 源码</a>
         <a href="https://github.com/Arrow36/Bluetooth-Music-Canvas/releases" target="_blank" rel="noopener">版本下载</a>
         <a href="https://github.com/Arrow36/Bluetooth-Music-Canvas/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新日志</a>
+        <a href="https://github.com/Arrow36/Bluetooth-Music-Canvas#用到的开源项目" target="_blank" rel="noopener">开源致谢</a>
         <a href="https://github.com/Arrow36/Bluetooth-Music-Canvas/issues" target="_blank" rel="noopener">问题反馈</a>
       </div>
     </div>
@@ -729,15 +726,17 @@ adb shell appops set com.bluetoothmusiccanvas RUN_IN_BACKGROUND allow</pre>
 
   <script>
     (function () {
-      const tabs = document.querySelectorAll('.tab-btn');
+      const previewButtons = document.querySelectorAll('.tab-btn');
       const img = document.getElementById('showcaseImg');
       const caption = document.getElementById('showcaseCaption');
-      tabs.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          tabs.forEach(function (b) { b.classList.remove('active'); });
-          btn.classList.add('active');
-          if (img) img.src = btn.getAttribute('data-img');
-          if (caption) caption.textContent = btn.getAttribute('data-caption');
+      previewButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          previewButtons.forEach(function (item) {
+            item.setAttribute('aria-pressed', String(item === button));
+          });
+          img.src = button.dataset.img;
+          img.alt = button.dataset.alt;
+          caption.textContent = button.dataset.caption;
         });
       });
 
